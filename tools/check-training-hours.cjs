@@ -4,12 +4,32 @@ const context=vm.createContext({window:{},structuredClone,Date});
 vm.runInContext(fs.readFileSync(path.join(__dirname,'../shared/js/training-hours.js'),'utf8'),context);
 const H=context.window.BridgewayTrainingHours;
 const week=()=>({hours:15,actualHours:0,status:'draft',notes:'',objectives:[],tasks:[]});
-test('final evaluation stays closed until all eight reports and 120 hours are verified',()=>{
+test('weeks unlock on submission without waiting for supervisor verification',()=>{
+  const plan=Array.from({length:12},week),before=structuredClone(plan[1]);
+  assert.equal(H.weekOpen(plan,0),true);assert.equal(H.weekOpen(plan,1),false);
+  let saved=false;
+  assert.throws(()=>H.transition(plan[1],'submit','company','Feedback',()=>{saved=true;},plan),/Submit Week 1/);
+  assert.deepEqual(plan[1],before);assert.equal(saved,false);
+  H.transition(plan[0],'submit','company','Feedback',()=>true,plan);
+  assert.equal(H.weekOpen(plan,1),true);assert.equal(H.weekOpen(plan,2),false);
+  assert.equal(H.verified(plan),0);
+  H.transition(plan[0],'revise','supervisor','Add evidence',()=>true,plan);
+  assert.equal(H.weekOpen(plan,1),true);
+  H.transition(plan[1],'submit','company','Feedback',()=>true,plan);
+  assert.equal(H.weekOpen(plan,2),true);
+  plan[10].status='submitted';assert.equal(H.weekOpen(plan,11),true);
+  assert.equal(H.weekOpen(plan,12),false);
+});
+test('existing submitted and verified weeks remain accessible across legacy gaps',()=>{
+  const plan=[week(),{...week(),status:'submitted'},{...week(),status:'verified'}];
+  assert.equal(H.weekOpen(plan,1),true);assert.equal(H.weekOpen(plan,2),true);
+});
+test('final evaluation needs every allocated week verified',()=>{
   const plan=Array.from({length:8},()=>({...week(),status:'verified',actualHours:15}));
   assert.equal(H.evaluationReady(plan),true);
   plan[7].status='submitted';assert.equal(H.evaluationReady(plan),false);
-  plan[7].status='verified';plan[7].actualHours=0;assert.equal(H.evaluationReady(plan),false);
-  assert.equal(H.evaluationReady(plan.slice(0,7)),false);assert.equal(H.evaluationReady([]),false);
+  plan[7].status='verified';plan[7].hours=0;assert.equal(H.evaluationReady(plan),false);
+  assert.equal(H.evaluationReady([]),false);
 });
 test('weekly submission waits for every active task to be completed in its latest review',()=>{
   for(const submissions of [[],[{version:1}],[{version:1,review:{outcome:'Changes requested'}}],[{version:1,review:{outcome:'Completed'}},{version:2}]]){
@@ -57,8 +77,8 @@ test('eight approved weeks total 120, and pending weeks never count',()=>{
 test('migration is idempotent and retains previous hours, tasks, archives and certificates',()=>{
   const task={title:'Keep my work'},archive={hours:40},certificate={hours:320};
   const state={plans:{one:[{hours:40,actualHours:40,status:'verified',tasks:[task]},{hours:40,actualHours:0,status:'draft'}]},archivedPlans:{old:[archive]},certificates:{one:certificate}};
-  assert.equal(H.migrate(state),true);assert.equal(H.verified(state.plans.one),15);
-  assert.equal(state.plans.one[0].legacyHours.reported,40);assert.equal(state.plans.one[0].tasks[0],task);
+  assert.equal(H.migrate(state),true);assert.equal(H.verified(state.plans.one),40);
+  assert.equal(state.plans.one[0].actualHours,40);assert.equal(state.plans.one[0].tasks[0],task);
   assert.equal(state.archivedPlans.old[0],archive);assert.equal(state.certificates.one,certificate);
   assert.equal(H.migrate(state),false);
 });

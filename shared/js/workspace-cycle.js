@@ -20,13 +20,14 @@
   // Migrate the retired initial ticket state; messages and routing are unchanged.
   state.tickets.forEach(ticket=>{if(ticket.status==='Open')ticket.status='In progress';});
   state.applications ||= [];
-  if(!state.seededApplication){state.listings.push({id:'listing-software',title:'Software Engineering Intern',company:'company-1',category:'software',location:'Amman · Hybrid',skills:'C#, ASP.NET Core, PostgreSQL',description:'Build and test application services with a company mentor and an eight-week learning plan.',capacity:3,deadline:'2026-11-30',status:'Published',review:'Approved listing',created:now()});state.applications.push({id:'sample-omar',student:'omar',listing:'listing-software',company:'company-1',status:'Pending',at:now()});state.seededApplication=true;}
+  if(!state.seededApplication){state.listings.push({id:'listing-software',title:'Software Engineering Intern',company:'company-1',category:'software',location:'Amman · Hybrid',skills:'C#, ASP.NET Core, PostgreSQL',description:'Build and test application services with a company mentor and a structured learning plan.',capacity:3,deadline:'2026-11-30',status:'Published',review:'Approved listing',created:now()});state.applications.push({id:'sample-omar',student:'omar',listing:'listing-software',company:'company-1',status:'Pending',at:now()});state.seededApplication=true;}
+  H.configure(state,model);
   state.evaluations ||= {sarah:{scores:[5,5,4,5,4,4,5,5],comments:'Completed the training requirements with strong ownership and reliable delivery.',date:'2026-10-04T12:00:00Z',company:'company-2'}};
   // Normalize only known system-authored seed copy; never rewrite users' tickets or notes.
   state.listings.forEach(listing=>{if(listing.review==='Approved sample listing')listing.review='Approved listing';});
   state.histories.forEach(history=>{if(history.reason==='Sample history: placement ended after a schedule conflict.')history.reason='Placement ended after a schedule conflict.';});
   state.audit.forEach(event=>{if(event.action==='Sample application withdrawn')event.action='Application withdrawn';});
-  for(const s of model.students){const app=state.applications.find(a=>a.student===s.id&&['Accepted','Placed'].includes(a.status));if(app){s.company=app.company;s.role=state.listings.find(l=>l.id===app.listing)?.title;s.stage=app.status==='Placed'?'Placed':'Awaiting placement';s.supervisor=window.BridgewayAcademicAssignments?window.BridgewayAcademicAssignments.get(s.name,s.college):app.supervisor||null;}}
+  for(const s of model.students){const app=state.applications.find(a=>a.student===s.id&&a.status==='Placed'),offer=state.applications.find(a=>a.student===s.id&&a.status==='Accepted');if(app){s.company=app.company;s.role=state.listings.find(l=>l.id===app.listing)?.title;s.stage='Placed';s.supervisor=window.BridgewayAcademicAssignments?window.BridgewayAcademicAssignments.get(s.name,s.college):app.supervisor||null;}else if(offer&&!state.histories.some(h=>h.student===s.id&&h.status==='Active'))s.stage='Offer received';}
   for(const s of model.students){const h=state.histories.find(h=>h.student===s.id);if(h&&['Left','Completed'].includes(h.status)&&!state.applications.some(a=>a.student===s.id&&a.status==='Accepted'))s.stage=h.status;}
   const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;if(cls)n.className=cls;return n;};
   window.BridgewayReportVisibility.initialize(state,model.students);
@@ -101,10 +102,10 @@
       const get=type=>parts.find(p=>p.type===type).value;
       return new Date(`${get('year')}-${get('month')}-${get('day')}T00:00:00Z`);
     };
-    const title=ticketId?'Ticket record':view==='mine'?'My tickets':view==='received'?'Received tickets':'Support tickets';
+    const title=ticketId?'Issue record':view==='mine'?'Support':view==='received'?'Received issues':'Support issues';
     const note=`Exported ${new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Amman'}).format(new Date())}. ${records.length} ${records.length===1?'ticket':'tickets'}.`;
     return [
-      {name:'Tickets',title,note,context:'Records visible in the selected ticket view. Dates use Amman time.',widths:[19,36,25,22,26,16,16,44],freezeColumns:1,headers:['Ticket ID','Subject','Category','Status','Opened by','Opened','Last updated','Related details'],rows:records.map(t=>[t.id,t.subject,t.category||'General support',t.status,t.messages[0]?.author||'',dateValue(t.created),dateValue(t.updated||t.messages.at(-1)?.at||t.created),t.context||''])},
+      {name:'Tickets',title,note,context:'Records visible in the selected ticket view. Dates use Amman time.',widths:[19,36,25,22,26,16,16,44],freezeColumns:1,headers:['Issue ID','Subject','Category','Status','Opened by','Opened','Last updated','Related details'],rows:records.map(t=>[t.id,t.subject,t.category||'General support',t.status,t.messages[0]?.author||'',dateValue(t.created),dateValue(t.updated||t.messages.at(-1)?.at||t.created),t.context||''])},
     ];
   }
   const date=v=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'Asia/Amman'}).format(new Date(v));
@@ -130,7 +131,7 @@
     }
     let ticketView=manager?'received':'mine';
     const icon=name=>{const n=E('i',null,'bi bi-'+name);n.setAttribute('aria-hidden','true');return n;};
-    const description=platform?'Review and manage support conversations in one place.':'Start a ticket and keep every reply in one place.';
+    const description=platform?'Review and manage support conversations in one place.':'Report an issue and keep every reply in one place.';
     const shell=E('div',null,'support-hub');
     const overview=E('div',null,'support-overview'),intro=E('section',null,'support-intro'),introTitle=E('h2',platform?'Your support desk':'Need a hand?'),introCopy=E('p',description);
     const introContent=A(E('div',null,'support-intro-content'),introTitle,introCopy);intro.append(introContent);
@@ -151,16 +152,16 @@
       mascot.setAttribute('class','mascot');mascot.classList?.add?.('mascot');mascot.setAttribute('viewBox','0 0 120 100');mascot.setAttribute('aria-hidden','true');mascot.setAttribute('focusable','false');
       const use=document.createElementNS?document.createElementNS('http://www.w3.org/2000/svg','use'):E('use');
       use.setAttribute('href','#mascot-art');mascot.append(use);
-      submit.append(perf,E('span','Submit a ticket'),mascot);
+      submit.append(perf,E('span','Report an issue'),mascot);
       introContent.append(submit);
     }
-    const historySection=E('section',null,'support-history'),historyHeading=E('h2',manager?'Ticket inbox':'My Tickets');
+    const historySection=E('section',null,'support-history'),historyHeading=E('h2',manager?'Issue inbox':'Support');
     const list=E('div',null,'support-ticket-list');list.id='support-list-'+crypto.randomUUID();
-    const views=E('div',null,'support-views');views.setAttribute('role','group');views.setAttribute('aria-label','Ticket views');
-    const viewButtons=[['mine','My Tickets'],['received','Received tickets']].map(([value,text])=>{
+    const views=E('div',null,'support-views');views.setAttribute('role','group');views.setAttribute('aria-label','Issue views');
+    const viewButtons=[['mine','Support'],['received','Received issues']].map(([value,text])=>{
       const button=B(text,()=>{ticketView=value;chosen='';render();});button.dataset.ticketView=value;button.setAttribute('aria-controls',list.id);views.append(button);return button;
     });
-    list.setAttribute('aria-label',manager?'Received tickets':'My Tickets');historySection.append(A(E('header',null,'support-history-heading'),historyHeading),views,list);overview.append(intro,historySection);
+    list.setAttribute('aria-label',manager?'Received issues':'Support');historySection.append(A(E('header',null,'support-history-heading'),historyHeading),views,list);overview.append(intro,historySection);
     const thread=E('section',null,'support-conversation');thread.hidden=true;
     shell.append(overview,thread);root.append(shell);
     const ticketStatus=t=>{const badge=E('span',t.status,'support-status');badge.dataset.state=t.status;return badge;};
@@ -172,17 +173,17 @@
       subject.input.required=true;subject.input.maxLength=120;subject.input.placeholder='Give your request a short title';
       body.input.required=true;body.input.maxLength=3000;body.input.placeholder='Describe what happened and what you need help with.';
       context.input.maxLength=180;context.input.placeholder='A week, report, or listing';
-      const submit=E('button','Create ticket','cycle-button is-primary');submit.type='submit';
+      const submit=E('button','Report an issue','cycle-button is-primary');submit.type='submit';
       const fields=A(E('div',null,'support-compose-fields'),subject.wrap,category.wrap,context.wrap,body.wrap,E('p','This conversation is kept in your browser.','support-session-note'),A(E('div',null,'support-compose-actions'),submit));
       form.append(fields);
       const kinetic=window.BridgewayKinetic,preview=kinetic?.ticketPaper?.();
       if(preview){
         const panel=E('aside',null,'support-compose-preview');panel.setAttribute('aria-hidden','true');panel.append(preview.paper);form.append(panel);
-        const updatePreview=()=>{preview.title.textContent=subject.input.value.trim()||'Your support ticket';preview.body.textContent=body.input.value.trim()||'Add the details here. Your ticket takes shape as you write.';preview.stub.querySelector('strong').textContent=category.input.value;};
+        const updatePreview=()=>{preview.title.textContent=subject.input.value.trim()||'Your issue';preview.body.textContent=body.input.value.trim()||'Add the details here. Include the information needed to resolve your issue.';preview.stub.querySelector('strong').textContent=category.input.value;};
         subject.input.addEventListener('input',updatePreview);body.input.addEventListener('input',updatePreview);category.input.addEventListener('change',updatePreview);updatePreview();
         form.classList.add('has-ticket-preview');
       }
-      const d=dialog('Submit a ticket',form);d.classList.add('support-composer');subject.input.focus();
+      const d=dialog('Report an issue',form);d.classList.add('support-composer');subject.input.focus();
       if(preview)d.classList.add('support-preview-dialog');
       form.addEventListener('submit',ev=>{
         ev.preventDefault();if(form.dataset.committed==='true')return;
@@ -191,29 +192,29 @@
         state.tickets.unshift({id,subject:subject.input.value.trim(),owner:identity(),priority:'Normal',status:'In progress',context:context.input.value.trim(),reference,placement:reference.startsWith('report:')?state.histories.find(h=>h.student===reference.split(':')[1])?.id:null,category:category.input.value,created:now(),messages:[{author:author(),sender:identity(),body:body.input.value.trim(),at:now()}]});
         form.dataset.committed='true';chosen=id;ticketView='mine';
         commit(`Ticket ${id} opened`);render();
-        if(!kinetic?.ticketPaper||!kinetic?.tearTicket){d.close();focusHeading();say('Ticket created in this workspace.');return;}
+        if(!kinetic?.ticketPaper||!kinetic?.tearTicket){d.close();focusHeading();say('Issue reported in this workspace.');return;}
         const receipt=preview||kinetic.ticketPaper();receipt.title.textContent=subject.input.value.trim();receipt.body.textContent=body.input.value.trim();
         receipt.brand.querySelector('small').textContent='Created';receipt.stub.querySelector('strong').textContent=id;
-        const note=E('p','Your ticket has been created.','support-issued-note');note.setAttribute('role','status');
-        const view=B('View ticket',()=>{d.close();focusHeading();},true);view.disabled=true;
+        const note=E('p','Your issue has been reported.','support-issued-note');note.setAttribute('role','status');
+        const view=B('View issue',()=>{d.close();focusHeading();},true);view.disabled=true;
         form.classList.add('support-issued');d.classList.add('support-issued-dialog');form.setAttribute('aria-busy','true');
-        d.querySelector('h2').textContent='Ticket created';
+        d.querySelector('h2').textContent='Issue reported';
         form.replaceChildren(receipt.paper,A(E('div',null,'support-issued-actions'),note,view));
         d.addEventListener('close',focusHeading,{once:true});
         Promise.resolve().then(()=>kinetic.tearTicket(receipt.paper)).catch(()=>{
           // The ticket is already recorded; an animation failure must never submit it again.
-          note.textContent='Your ticket is ready to view.';
-        }).finally(()=>{form.setAttribute('aria-busy','false');view.disabled=false;if(d.open)view.focus();say('Ticket created in this workspace.');});
+          note.textContent='Your issue is ready to view.';
+        }).finally(()=>{form.setAttribute('aria-busy','false');view.disabled=false;if(d.open)view.focus();say('Issue reported in this workspace.');});
       });
     }
     function render(){
       const visible=state.tickets.filter(t=>ticketVisible(t)),own=visible.filter(t=>t.owner===identity()),active=own.filter(t=>t.status!=='Resolved').length;
-      introTitle.textContent=platform?'Your support desk':own.length&&!active?'No active tickets':'Need a hand?';
+      introTitle.textContent=platform?'Your support desk':own.length&&!active?'No active issues':'Need a hand?';
       introCopy.textContent=description;
       const received=visible.filter(t=>ticketCanManage(t));
       views.hidden=!(['admin','supervisor'].includes(role)||own.length>0&&received.length>0);
       viewButtons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.ticketView===ticketView)));
-      historyHeading.textContent=ticketView==='received'?'Received tickets':'My Tickets';list.setAttribute('aria-label',historyHeading.textContent);
+      historyHeading.textContent=ticketView==='received'?'Received issues':'Support';list.setAttribute('aria-label',historyHeading.textContent);
       const matches=(ticketView==='received'?received:own).slice().sort((a,b)=>String(b.messages.at(-1)?.at||b.created).localeCompare(String(a.messages.at(-1)?.at||a.created)));
       list.replaceChildren();
       matches.forEach(t=>{
@@ -224,7 +225,7 @@
         const footer=A(E('span',null,'support-ticket-footer'),A(E('span'),E('span','Opened '),timestamp(t.created)),A(E('span'),E('span','Updated '),timestamp(t.updated||t.messages.at(-1)?.at||t.created)));
         b.append(top,meta,footer);list.append(b);
       });
-      if(!matches.length)list.append(A(E('div',null,'support-empty'),icon('chat-square-text'),E('h3','No tickets yet'),E('p',ticketView==='received'?'Tickets you receive will appear here.':'Tickets you open will appear here.')));
+      if(!matches.length)list.append(A(E('div',null,'support-empty'),icon('chat-square-text'),E('h3','No issues yet'),E('p',ticketView==='received'?'Issues you receive will appear here.':'Issues you report will appear here.')));
       const t=visible.find(t=>t.id===chosen);shell.dataset.view=t?'conversation':'overview';overview.hidden=!!t;thread.hidden=!t;thread.replaceChildren();if(!t){chosen='';return;}
       const back=B('',()=>{const old=chosen;chosen='';render();[...list.querySelectorAll('button')].find(b=>b.dataset.ticketId===old)?.focus({preventScroll:true});});back.className='support-back';back.append(icon('arrow-left'),E('span','Back to tickets'));
       const heading=E('h2',t.subject);heading.tabIndex=-1;
@@ -232,7 +233,7 @@
       const layout=E('div',null,'support-conversation-layout'),details=E('aside',null,'support-ticket-details');details.setAttribute('aria-label','Ticket details');
       const facts=E('dl');
       const fullTimestamp=value=>{const n=timestamp(value);n.textContent+=' · '+new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Amman'}).format(new Date(value));return n;};
-      [['Category',E('span',t.category||'General support')],['Ticket ID',E('span',t.id)],['Opened',fullTimestamp(t.created)],['Last activity',fullTimestamp(t.updated||t.messages.at(-1)?.at||t.created)],['Status',ticketStatus(t)]].forEach(([label,value])=>facts.append(A(E('div'),E('dt',label),A(E('dd'),value))));
+      [['Category',E('span',t.category||'General support')],['Issue ID',E('span',t.id)],['Opened',fullTimestamp(t.created)],['Last activity',fullTimestamp(t.updated||t.messages.at(-1)?.at||t.created)],['Status',ticketStatus(t)]].forEach(([label,value])=>facts.append(A(E('div'),E('dt',label),A(E('dd'),value))));
       if(t.context)facts.append(A(E('div'),E('dt','Related details'),E('dd',t.context)));
       details.append(facts);
       if(t.reference?.startsWith('report:')){const [,id,week]=t.reference.split(':');details.append(B(`Open related report · Week ${Number(week)+1}`,()=>{const body=E('div',null,'cycle-training');training(body,id,platform?'platform':role,Number(week));dialog('Related training record',body);}));}
@@ -275,8 +276,8 @@
           });confirm.className+=' is-primary support-confirm-resolution';
           const cancel=B('Cancel',()=>resolutionDialog.close());
           content.append(note,A(E('div',null,'cycle-actions'),cancel,confirm));
-          resolutionDialog=dialog('Resolve ticket?',content);resolutionDialog.classList.add('support-resolution-dialog');cancel.focus();
-        });resolveButton.className+=' support-resolve';resolveButton.disabled=!canResolve();resolveButton.title=resolveButton.disabled?'Send a reply before resolving this ticket.':'Resolve ticket';resolveButton.append(icon('check2-circle'),E('span','Resolve ticket'));headingBar.append(resolveButton);
+          resolutionDialog=dialog('Resolve issue?',content);resolutionDialog.classList.add('support-resolution-dialog');cancel.focus();
+        });resolveButton.className+=' support-resolve';resolveButton.disabled=!canResolve();resolveButton.title=resolveButton.disabled?'Send a reply before resolving this issue.':'Resolve issue';resolveButton.append(icon('check2-circle'),E('span','Resolve issue'));headingBar.append(resolveButton);
       }
       form.append(reply.wrap,error,A(E('div',null,'support-reply-toolbar'),count,actions));surface.append(form);layout.append(details,surface);thread.append(layout);
       form.addEventListener('submit',ev=>{
@@ -306,10 +307,10 @@
       button.append(E('span',`Week ${i+1}`),E('strong',w.title),E('small',editable?'Editable':w.status==='verified'?'Verified · Read only':'In review · Read only'));
       nav.append(button);buttons.push(button);
       const panel=E('section',null,'cycle-plan-week-panel');panel.setAttribute('aria-label',`Week ${i+1} plan`);panels.push(panel);workspace.append(panel);
-      panel.append(A(E('header',null,'cycle-plan-week-heading'),A(E('div'),E('p',`Week ${i+1} of 8`,'cycle-muted'),E('h3',editable?'Shape this week’s work':'Recorded weekly plan')),status(w.status)));
+      panel.append(A(E('header',null,'cycle-plan-week-heading'),A(E('div'),E('p',`Week ${i+1} of ${plan.length}`,'cycle-muted'),E('h3',editable?'Shape this week’s work':'Recorded weekly plan')),status(w.status)));
       if(!editable)panel.append(E('p','This report is already submitted or verified. Its plan cannot be changed unless your supervisor requests a revision.','cycle-callout'));
       const title=field('Week title *',w.title),hours=field('Planned hours *',w.hours,'number');
-      title.input.maxLength=160;hours.input.value=15;hours.input.readOnly=true;hours.input.min=15;hours.input.max=15;
+      title.input.maxLength=160;hours.input.value=w.hours;hours.input.readOnly=true;
       for(const f of [title,hours]){f.input.disabled=!editable;f.input.required=editable;}
       panel.append(A(E('div',null,'cycle-plan-basics'),title.wrap,hours.wrap));
       const heading=E('div',null,'cycle-plan-objective-heading'),count=E('span','','cycle-muted');
@@ -336,12 +337,12 @@
       return {title,hours,entries,editable,panel};
     });
     const total=E('span','','cycle-muted');
-    function totals(){total.textContent=`${fields.reduce((sum,f)=>sum+(Number(f.hours.input.value)||0),0)} planned hours across 8 weeks`;}
+    function totals(){total.textContent=`${fields.reduce((sum,f)=>sum+(Number(f.hours.input.value)||0),0)} planned hours across ${plan.length} weeks`;}
     form.addEventListener('input',totals);totals();
     const save=E('button','Save training plan','cycle-button is-primary');save.type='submit';
     form.append(announce,A(E('footer',null,'cycle-plan-footer'),A(E('div'),total,null),save));
     choose(current);
-    const d=dialog('Eight-week training plan',form);d.classList.add('cycle-plan-dialog');
+    const d=dialog('Training plan',form);d.classList.add('cycle-plan-dialog');
     form.addEventListener('invalid',ev=>{const index=fields.findIndex(f=>f.panel.contains(ev.target));if(index>=0)choose(index);},true);
     form.addEventListener('submit',ev=>{
       ev.preventDefault();
@@ -360,7 +361,7 @@
         const changed=w.title!==f.title.input.value.trim()||w.hours!==Number(f.hours.input.value)||lines.join('\n')!==w.objectives.map(o=>o.text).join('\n');
         if(!changed)return;
         (w.planHistory||=[]).push({title:w.title,hours:w.hours,objectives:w.objectives.map(o=>o.text),revision:w.revision,at:now()});
-        w.title=f.title.input.value.trim();w.hours=H.WEEKLY;
+        w.title=f.title.input.value.trim();w.hours=Number(w.hours);
         w.objectives=lines.map(text=>w.objectives.find(o=>o.text===text)||{id:crypto.randomUUID(),text,done:false,evidence:''});
         w.revision++;w.updated=now();
       });
@@ -380,21 +381,22 @@
     });
   }
   function training(root,id,role,selectedWeek) {
-    let week=Number.isInteger(selectedWeek)?Math.max(0,Math.min(selectedWeek,7)):H.focusWeek(state.plans[id]),editing=false;
+    let week=Number.isInteger(selectedWeek)?Math.max(0,Math.min(selectedWeek,(state.plans[id]?.length||1)-1)):H.focusWeek(state.plans[id]),editing=false;
     const closed=['Left','Completed'].includes(state.histories.find(h=>h.student===id)?.status);
     function render(){const plan=state.plans[id];root.replaceChildren();root.classList.toggle('cycle-supervisor-review',role==='supervisor');root.classList.toggle('cycle-company-training',role==='company');if(!plan){root.append(E('p','The company creates a training plan after placement.','cycle-muted'));return;}
-      const w=plan[week];const heading=A(E('div',null,'cycle-heading'),A(E('div'),E('p',role==='supervisor'?`${org(student(id).company)} · Eight-week training plan`:`${student(id).name} · ${org(student(id).company)}`,'cycle-muted'),A(E('div',null,'cycle-plan-title'),E('h2',role==='supervisor'||role==='company'?student(id).name:'The eight-week plan'),status(`${hours(id)} / 120 h verified`))));root.append(heading);if(role==='company'&&!closed)heading.append(B('Plan all eight weeks',()=>editFullPlan(id,render)));if(closed)root.append(E('p','Placement ended. The training record is retained for reference.','cycle-callout'));
-      const rail=E('div',null,'cycle-weeks');rail.setAttribute('aria-label','Training weeks');plan.forEach((p,i)=>{const b=B('',async()=>{const draft=root.querySelector('.company-week-report textarea');if(i!==week&&draft&&draft.value!==w.notes&&window.BridgewayUX&&!await window.BridgewayUX.confirmDiscard('Switching weeks will discard your unfinished weekly feedback.'))return;week=i;editing=false;render();});b.setAttribute('aria-pressed',String(week===i));b.append(E('span',`Week ${i+1}`),E('small',p.status==='verified'?'Verified':p.status==='submitted'?'In review':p.status==='revision'?'Revision':'Planned'));if(role==='student'&&reportRestricted(id)){const lock=E('i',null,'bi bi-lock');lock.setAttribute('aria-hidden','true');b.firstChild.append(lock);b.title='Report hidden by your supervisor. The weekly plan remains available.';b.setAttribute('aria-label',`Week ${i+1} · ${b.querySelector('small').textContent} · Report hidden by your supervisor`);}rail.append(b);});root.append(rail);
+      const w=plan[week],sequenceLocked=!H.weekOpen(plan,week);const heading=A(E('div',null,'cycle-heading'),A(E('div'),E('p',role==='supervisor'?`${org(student(id).company)} · Training plan`:`${student(id).name} · ${org(student(id).company)}`,'cycle-muted'),A(E('div',null,'cycle-plan-title'),E('h2',role==='supervisor'||role==='company'?student(id).name:'Training plan'),status(`${hours(id)} / ${H.target(id)} h verified`))));root.append(heading);if(role==='company'&&!closed)heading.append(B('Edit training plan',()=>editFullPlan(id,render)));if(closed)root.append(E('p','Placement ended. The training record is retained for reference.','cycle-callout'));
+      const rail=E('div',null,'cycle-weeks');rail.setAttribute('aria-label','Training weeks');plan.forEach((p,i)=>{const b=B('',async()=>{const draft=root.querySelector('.company-week-report textarea');if(i!==week&&draft&&draft.value!==w.notes&&window.BridgewayUX&&!await window.BridgewayUX.confirmDiscard('Switching weeks will discard your unfinished weekly feedback.'))return;week=i;editing=false;render();});b.setAttribute('aria-pressed',String(week===i));b.append(E('span',`Week ${i+1}`),E('small',p.status==='verified'?'Verified':p.status==='submitted'?'In review':p.status==='revision'?'Revision':'Planned'));if(role==='student'&&reportRestricted(id)){const lock=E('i',null,'bi bi-lock');lock.setAttribute('aria-hidden','true');b.firstChild.append(lock);b.title='Report hidden by your supervisor. The weekly plan remains available.';b.setAttribute('aria-label',`Week ${i+1} · ${b.querySelector('small').textContent} · Report hidden by your supervisor`);}rail.append(b);});if(!(role==='student'&&reportRestricted(id)))rail.querySelectorAll('button').forEach((button,index)=>{if(!H.weekOpen(plan,index)){button.querySelector('small').textContent='Locked';button.title=`Submit Week ${index} to unlock work. The plan remains available.`;button.setAttribute('aria-label',`Week ${index+1} · Locked · View plan`);}});root.append(rail);
       const top=A(E('div',null,'cycle-heading'),A(E('div'),E('h3',role==='supervisor'||role==='company'?`Week ${week+1} · ${w.title}`:w.title),E('p',`${role==='supervisor'&&w.status!=='draft'?`${w.actualHours} reported hours · `:''}${w.hours} planned hours · Plan revision ${w.revision}`,'cycle-muted')),status(w.status));if(role==='company')top.querySelector(':scope > .cycle-status')?.remove();root.append(top);if(role==='platform')top.append(status(reportRestricted(id)?'Hidden from student':'Visible to student'));
       if(role==='company'&&!closed&&['draft','revision'].includes(w.status))top.append(B(editing?'Cancel editing':'Edit weekly plan',()=>{editing=!editing;render();}));
-      if(editing){const form=E('form',null,'cycle-form'),title=field('Week title',w.title),planned=field('Planned hours',w.hours,'number');title.input.required=true;planned.input.value=15;planned.input.readOnly=true;planned.input.min=15;planned.input.max=15;const tasks=field('Objectives · one per line',w.objectives.map(o=>o.text).join('\n'),'textarea');tasks.input.required=true;form.append(title.wrap,planned.wrap,tasks.wrap);const save=E('button','Update plan','cycle-button is-primary');save.type='submit';form.append(save);root.append(form);form.addEventListener('submit',ev=>{ev.preventDefault();const lines=tasks.input.value.split('\n').map(x=>x.trim()).filter(Boolean);if(!lines.length||!title.input.value.trim()){tasks.input.setCustomValidity('Add at least one objective and a week title.');tasks.input.reportValidity();tasks.input.setCustomValidity('');return;}(w.planHistory||=[]).push({title:w.title,hours:w.hours,objectives:w.objectives.map(o=>o.text),revision:w.revision,at:now()});w.title=title.input.value.trim();w.hours=H.WEEKLY;w.objectives=lines.map((text,i)=>{const old=w.objectives.find(o=>o.text===text);return old||{id:`${week}-${i}-${Date.now()}`,text,done:false,evidence:''};});w.revision++;w.updated=now();editing=false;commit(`Week ${week+1} plan updated for ${student(id).name}`);render();});return;}
+      if(sequenceLocked&&!(role==='student'&&reportRestricted(id))){const notice=A(E('section',null,'cycle-lock'),E('i',null,'bi bi-lock'),A(E('div'),E('strong',`Week ${week+1} is locked`),E('p',`Work opens after the company submits Week ${week}. ${role==='company'?'You can still edit this week’s plan and tasks.':'You can still view this week’s plan and tasks.'}`)));notice.setAttribute('role','status');notice.querySelector('i').setAttribute('aria-hidden','true');root.append(notice);}
+      if(editing){const form=E('form',null,'cycle-form'),title=field('Week title',w.title),planned=field('Planned hours',w.hours,'number');title.input.required=true;planned.input.value=w.hours;planned.input.readOnly=true;const tasks=field('Objectives · one per line',w.objectives.map(o=>o.text).join('\n'),'textarea');tasks.input.required=true;form.append(title.wrap,planned.wrap,tasks.wrap);const save=E('button','Update plan','cycle-button is-primary');save.type='submit';form.append(save);root.append(form);form.addEventListener('submit',ev=>{ev.preventDefault();const lines=tasks.input.value.split('\n').map(x=>x.trim()).filter(Boolean);if(!lines.length||!title.input.value.trim()){tasks.input.setCustomValidity('Add at least one objective and a week title.');tasks.input.reportValidity();tasks.input.setCustomValidity('');return;}(w.planHistory||=[]).push({title:w.title,hours:w.hours,objectives:w.objectives.map(o=>o.text),revision:w.revision,at:now()});w.title=title.input.value.trim();w.hours=Number(w.hours);w.objectives=lines.map((text,i)=>{const old=w.objectives.find(o=>o.text===text);return old||{id:`${week}-${i}-${Date.now()}`,text,done:false,evidence:''};});w.revision++;w.updated=now();editing=false;commit(`Week ${week+1} plan updated for ${student(id).name}`);render();});return;}
       const assignedTasks=window.BridgewayWeeklyTasks?.render(id,week,role);if(assignedTasks)root.append(assignedTasks);
       const checklist=E('div',null,'cycle-objectives');root.append(checklist);
       const studentLocked=role==='student'&&reportRestricted(id);
       if(w.planHistory?.length){const history=E('details',null,'cycle-plan-history');history.append(E('summary',`Plan changes · ${w.planHistory.length} earlier revision${w.planHistory.length===1?'':'s'}`));w.planHistory.forEach(h=>history.append(A(E('div'),E('strong',`Revision ${h.revision} · ${h.title}`),E('p',`${h.hours} hours · ${h.objectives.join('; ')}`,'cycle-muted'))));root.insertBefore(history,checklist);}
       if(!studentLocked&&role!=='supervisor'){const count=w.objectives.filter(o=>o.done).length;const summary=A(E('div',null,'cycle-outcome-summary'),E('span',`${count} of ${w.objectives.length} objectives marked complete by the company`));const progress=E('progress');progress.max=w.objectives.length;progress.value=count;progress.setAttribute('aria-label','Company-reported objective completion');summary.append(progress);root.insertBefore(summary,checklist);}
       if(studentLocked){const lock=A(E('section',null,'cycle-lock'),E('i',null,'bi bi-lock'),A(E('div'),E('strong','Report hidden by your supervisor'),E('p','You can still view this week’s plan. Report evidence, results, and supervisor feedback are hidden. Verified hours are unchanged.')));lock.setAttribute('aria-label','Weekly report visibility');lock.querySelector('i').setAttribute('aria-hidden','true');root.insertBefore(lock,checklist);}
-      const editable=role==='company'&&!closed&&['draft','revision'].includes(w.status);
+      const editable=role==='company'&&!closed&&!sequenceLocked&&['draft','revision'].includes(w.status);
       if(role==='supervisor'||role==='company'&&!editable){
         supervisorChecklist(checklist,w,id,week);
         if(role==='company'){checklist.firstElementChild.remove();checklist.classList.remove('supervisor-submission');checklist.classList.add('company-objectives-record');}
@@ -408,12 +410,12 @@
       if(role==='company'){
         const report=E('form',null,'cycle-form'),notes=field('Weekly feedback about the student',w.notes,'textarea');
         notes.input.required=true;notes.input.maxLength=3000;notes.input.disabled=!editable;
-        report.append(E('p','Each week is 15 hours. End the week and submit its report; supervisor approval adds those hours to the 120-hour verified total.','cycle-muted'),notes.wrap);
+        report.append(E('p',`This week allocates ${w.hours} hours. Submit its report after completing the work. Supervisor approval verifies the full allocation.`,'cycle-muted'),notes.wrap);
         if(w.review)report.append(E('p','Supervisor: '+w.review,'cycle-callout'));
-        const submit=E('button',w.status==='revision'?'Resubmit week · 15 hours':w.status==='submitted'?'Week submitted · awaiting review':w.status==='verified'?'Week verified · 15 hours':'End week & submit report','cycle-button is-primary');
+        const submit=E('button',w.status==='revision'?`Resubmit week · ${w.hours} hours`:w.status==='submitted'?'Week submitted · awaiting review':w.status==='verified'?`Week verified · ${w.hours} hours`:'End week & submit report','cycle-button is-primary');
         submit.type='submit';submit.disabled=!editable;report.append(submit);
         report.addEventListener('submit',ev=>{ev.preventDefault();if(!editable)return;
-          try{H.transition(w,'submit','company',notes.input.value,()=>commit('Week '+(week+1)+' ended and submitted for '+student(id).name));render();say('Week submitted: 15 hours awaiting supervisor approval.');}
+          try{H.transition(w,'submit','company',notes.input.value,()=>commit('Week '+(week+1)+' ended and submitted for '+student(id).name),plan);render();say(`Week submitted: ${w.hours} hours awaiting supervisor approval.`);}
           catch(error){say(error.message);}
         });
         report.classList.add('company-week-report');
@@ -424,11 +426,11 @@
         notes.wrap.firstElementChild.textContent='Weekly feedback *';
         if(!editable){notes.wrap.replaceWith(E('p',w.notes||'No written feedback was added.','company-report-feedback'));submit.remove();}
         notes.input.placeholder='Summarize the work completed, learning, and any support needed.';
-        report.prepend(A(E('header',null,'company-report-heading'),E('h3','Weekly report'),status(w.status)));
-        report.append(E('p',w.status==='verified'?'15 hours have been verified by the supervisor.':w.status==='submitted'?'Submitted to the supervisor. You can review this week while approval is pending.':'Submission ends this week. The supervisor reviews the report before its 15 hours are verified.','company-report-hint'));
+        report.prepend(A(E('header',null,'company-report-heading'),E('h3','Weekly report'),status(sequenceLocked?'Week locked':w.status)));
+        report.append(E('p',sequenceLocked?`Submit Week ${week} before recording feedback or ending this week.`:w.status==='verified'?`${w.hours} hours have been verified by the supervisor.`:w.status==='submitted'?'Submitted to the supervisor. You can review this week while approval is pending.':`The supervisor reviews the report before its ${w.hours} allocated hours are verified.`,'company-report-hint'));
         const objectivePanel=E('section',null,'company-week-objectives'),summary=root.querySelector('.cycle-outcome-summary'),history=root.querySelector('.cycle-plan-history');
         const objectiveHeading=E('header',null,'company-objectives-heading'),objectiveIcon=E('i',null,'bi bi-bullseye');objectiveIcon.setAttribute('aria-hidden','true');
-        objectiveHeading.append(objectiveIcon,A(E('div',null,'company-objectives-title'),E('h3','Weekly objectives'),E('p',editable?'Complete the planned outcomes and add evidence of the work.':'Company-reported results · Read only','cycle-muted')));
+        objectiveHeading.append(objectiveIcon,A(E('div',null,'company-objectives-title'),E('h3','Weekly objectives'),E('p',sequenceLocked?'Planned objectives · Work has not opened':editable?'Complete the planned outcomes and add evidence of the work.':'Company-reported results · Read only','cycle-muted')));
         if(summary){summary.querySelector('span').textContent=`${w.objectives.filter(o=>o.done).length} of ${w.objectives.length} completed`;objectiveHeading.append(summary);}
         objectivePanel.setAttribute('aria-label','Weekly objectives');objectivePanel.append(objectiveHeading,checklist);if(history)objectivePanel.append(history);
         const main=E('div',null,'company-week-main');main.append(objectivePanel);if(assignedTasks)main.append(assignedTasks);
@@ -438,7 +440,7 @@
         const mentor=A(E('section',null,'supervisor-mentor-note'),E('h3','Company feedback about the student'),E('p',w.notes||'The company has not added written feedback to this report.'));root.append(mentor);
         const reviewArea=E('section',null,'supervisor-review-footer');reviewArea.append(E('h3','Your review'),E('p',w.status==='submitted'?'Read the company’s feedback and results, then approve its report or request a revision.':w.status==='verified'?'Company report approved. Its content and verified hours remain unchanged.':w.status==='revision'?'Revision requested. Review reopens when the company resubmits.':'Approval becomes available after the company submits this report.','cycle-muted'));
         const review=field('Review notes / required revisions',w.review,'textarea');review.input.maxLength=3000;review.input.placeholder='Add an optional approval note, or explain what the company needs to revise.';review.input.disabled=w.status!=='submitted';reviewArea.append(review.wrap);
-        const controls=E('div',null,'cycle-actions');const verify=B(`Approve report · ${w.actualHours} h`,()=>{if(closed||w.status!=='submitted')return;try{H.transition(w,'verify','supervisor',review.input.value,()=>commit(`Week ${week+1} verified for ${student(id).name}`));week=H.focusWeek(state.plans[id]);render();root.querySelector('.cycle-weeks [aria-pressed=true]')?.focus({preventScroll:true});say(`15 hours verified. Total: ${hours(id)} / 120 hours. ${hours(id)===120?'All eight weeks verified.':`Week ${week+1} is now open.`}`);}catch(error){say(error.message);}},true),revise=B('Request revision',()=>{if(!review.input.value.trim()){review.input.setCustomValidity('Explain the required changes.');review.input.reportValidity();review.input.setCustomValidity('');return;}if(closed)return;try{H.transition(w,'revise','supervisor',review.input.value,()=>commit(`Week ${week+1} revision requested`));render();}catch(error){say(error.message);}});verify.dataset.supervisorVerify='true';verify.disabled=closed||w.status!=='submitted';revise.disabled=closed||w.status!=='submitted';controls.append(revise,verify);reviewArea.append(controls);
+        const controls=E('div',null,'cycle-actions');const verify=B(`Approve report · ${w.actualHours} h`,()=>{if(closed||w.status!=='submitted')return;try{H.transition(w,'verify','supervisor',review.input.value,()=>commit(`Week ${week+1} verified for ${student(id).name}`));week=H.focusWeek(state.plans[id]);render();root.querySelector('.cycle-weeks [aria-pressed=true]')?.focus({preventScroll:true});say(`Report approved. Total: ${hours(id)} / ${H.target(id)} hours. ${H.evaluationReady(state.plans[id])?'All training weeks verified.':`Viewing Week ${week+1}.`}`);}catch(error){say(error.message);}},true),revise=B('Request revision',()=>{if(!review.input.value.trim()){review.input.setCustomValidity('Explain the required changes.');review.input.reportValidity();review.input.setCustomValidity('');return;}if(closed)return;try{H.transition(w,'revise','supervisor',review.input.value,()=>commit(`Week ${week+1} revision requested`));render();}catch(error){say(error.message);}});verify.dataset.supervisorVerify='true';verify.disabled=closed||w.status!=='submitted';revise.disabled=closed||w.status!=='submitted';controls.append(revise,verify);reviewArea.append(controls);
         root.append(A(E('div',null,'supervisor-report-columns'),A(E('div',null,'supervisor-report-content'),assignedTasks,checklist,mentor),reviewArea));
       } else if(w.status!=='draft'){root.append(E('p',`${w.actualHours} reported hours · ${w.notes}`,'cycle-muted'));if(role==='student'){const review=A(E('section',null,'cycle-callout cycle-student-review'),E('h4','Supervisor review'),E('p',w.review||(w.status==='submitted'?'Your supervisor has not added feedback yet.':'No written feedback was added for this week.')));review.setAttribute('aria-label','Supervisor review');root.append(review);}else if(w.review)root.append(E('p',w.review,'cycle-callout'));}
     }render();return render;
@@ -446,7 +448,25 @@
   window.BridgewayCycle.training=training;
   function archivedRecord(h){const body=section('Archived training record',`${org(h.company)} · ${h.start} to ${h.end}`);for(const [i,w]of state.archivedPlans[h.id].entries()){const week=E('details',null,'cycle-plan-editor');week.append(E('summary',`Week ${i+1} · ${w.title} · ${w.status}`),E('p',`${w.actualHours} reported hours · ${w.hours} planned hours`,'cycle-muted'));w.objectives.forEach((o,j)=>week.append(E('p',`${o.done?'Completed':'Not completed'}: ${o.text}${o.evidence?' · '+o.evidence:''}`,'cycle-muted')));if(w.notes)week.append(E('p',w.notes));if(w.review)week.append(E('p',`Supervisor: ${w.review}`,'cycle-callout'));body.append(week);}const evaluation=state.archivedEvaluations?.[h.id];if(evaluation){body.append(E('h3','Company final evaluation'),E('p',`${evaluation.scores.reduce((a,b)=>a+b,0)} / 40 · ${date(evaluation.date)}`),E('p',evaluation.comments||'No mentor comments.'));}dialog('Placement archive',body);}
   window.BridgewayCycle.evaluation=(id)=>{const record=state.evaluations[id],body=E('div',null,'cycle-evaluation');if(!record){body.append(E('h3','Evaluation not submitted'),E('p','The host company submits the final assessment after training.','cycle-muted'));return body;}const names=['Performance','Responsibility','Accuracy','Attendance','Teamwork','Adaptability','Learning','Curriculum'];body.append(status('Company-submitted evaluation'),E('h3',student(id).name),E('p',`${org(record.company)} · ${date(record.date)}`,'cycle-muted'),E('h2',`${record.scores.reduce((a,b)=>a+b,0)} / 40`));if(window.BridgewayRadar){const radar=E('div',null,'cycle-evaluation-radar');body.append(radar);queueMicrotask(()=>{if(radar.isConnected)window.BridgewayRadar.mount(radar).update(record.scores,{submitted:true});});}names.forEach((name,i)=>body.append(A(E('div',null,'cycle-evaluation-row'),E('span',name),E('strong',`${record.scores[i]} / 5`))));body.append(E('p',record.comments||'No additional mentor comments.'));return body;};
-  window.BridgewayCycle.seedPlan=id=>{if(!state.plans[id])state.plans[id]=topics.map((title,i)=>({title,hours:15,revision:1,objectives:objectives[i].map((text,j)=>({id:`${i}-${j}`,text,done:false,evidence:''})),status:'draft',actualHours:0,notes:'',review:'',ratings:[],locked:false,updated:now()}));};
+  window.BridgewayCycle.seedPlan=id=>{if(state.plans[id])return;const app=state.applications.find(a=>a.student===id&&a.status==='Placed'),listing=state.listings.find(l=>l.id===app?.listing),schedule=app?.schedule||H.schedule(listing||{}),req=app?.requirement||H.requirement(student(id).college);state.trainingAgreements[id]={requirement:structuredClone(req),schedule:structuredClone(schedule),listing:listing?.id};state.plans[id]=schedule.map((entry,i)=>({title:entry.title,hours:entry.hours,revision:1,objectives:(objectives[i]||[entry.title]).map((text,j)=>({id:`${i}-${j}`,text,done:false,evidence:''})),status:'draft',actualHours:0,notes:'',review:'',ratings:[],locked:false,updated:now()}));};
+  window.BridgewayCycle.acceptOffer=application=>{
+    if(!application||application.status!=='Accepted')return false;
+    const s=student(application.student),listing=state.listings.find(item=>item.id===application.listing);
+    if(!s||!listing||state.histories.some(history=>history.student===s.id&&history.status==='Active')){say('This student already has an active placement.');return false;}
+    if(model.links.some(link=>link.college===s.college&&link.company===application.company&&link.status!=='Active')){say('This partnership is paused. New placements can begin after Platform Admin or the college administrator resumes it.');return false;}
+    const previous=state.histories.find(history=>history.student===s.id);
+    if(previous&&state.plans[s.id]){
+      (state.archivedPlans||={})[previous.id]=structuredClone(state.plans[s.id]);
+      if(state.evaluations[s.id]){(state.archivedEvaluations||={})[previous.id]=structuredClone(state.evaluations[s.id]);delete state.evaluations[s.id];}
+      delete state.plans[s.id];
+    }
+    application.status='Placed';application.studentAcceptedAt=now();
+    state.applications.filter(other=>other.id!==application.id&&other.student===s.id&&['Pending','Accepted'].includes(other.status)).forEach(other=>{other.status='Closed';other.closedReason='The student selected another internship offer.';other.closedAt=now();if(other.interview)other.interview.status='Cancelled';});
+    s.stage='Placed';s.company=application.company;s.role=listing.title;s.supervisor=window.BridgewayAcademicAssignments?.get(s.name,s.college)||s.supervisor||null;application.supervisor=s.supervisor;
+    state.histories.unshift({id:crypto.randomUUID(),student:s.id,company:application.company,role:listing.title,start:new Date().toISOString().slice(0,10),end:'',status:'Active',reason:''});
+    window.BridgewayCycle.seedPlan(s.id);
+    return commit(`${s.name} accepted the internship offer from ${org(application.company)}`);
+  };
 
   function exportCsv(rows,name){const csv='\uFEFF'+rows.map(row=>row.map(v=>{const s=String(v??'');return '"'+(/^[=+@\-\t\r]/.test(s)?"'"+s:s).replaceAll('"','""')+'"';}).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=E('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   // A historical placement is never another current internship or a source of current hours.
@@ -502,16 +522,17 @@
     if(actions.childElementCount)current.append(actions);
     detail.append(current);
   }
-  function oversight(root){const panel=section('Student register','Student placements, verified training hours, and company evaluations.');root.append(panel);let selected='',filtered=[];const search=field('Search name, ID, college, or company','','search'),college=select('College',[['all','All colleges'],...model.organizations.filter(o=>o.type==='college').map(o=>[o.id,o.name])],'all'),outcome=select('Placement outcome',['All outcomes','Active','Completed','Left','No placement'],'All outcomes');const tools=A(E('div',null,'cycle-toolbar'),search.wrap,college.wrap,outcome.wrap,B('Export filtered register',()=>exportCsv([['Student','Student ID','College','Company','Role','Start','End','Outcome','Verified hours','Reason'],...filtered.flatMap(s=>{const h=state.histories.filter(h=>h.student===s.id&&(outcome.input.value==='All outcomes'||h.status===outcome.input.value));return (h.length?h:[{}]).map(h=>[s.name,s.studentId,org(s.college),h.company?org(h.company):'',h.role,h.start,h.end,h.status||s.stage,h.id?(window.BridgewayPartnerships?.placementHours(h)??'Not recorded'):'',h.reason]);})],'bridgeway-student-register.csv')));panel.append(tools);const summary=E('div',null,'cycle-metrics');panel.append(summary);const workspace=A(E('div',null,'cycle-register')),list=E('div',null,'cycle-register-list'),detail=E('section',null,'cycle-record-detail');detail.id='platform-student-record';workspace.append(list,detail);panel.append(workspace);
-    function render(){const q=search.input.value.toLowerCase().trim();filtered=model.students.filter(s=>(college.input.value==='all'||s.college===college.input.value)&&(outcome.input.value==='All outcomes'||outcome.input.value==='No placement'&&!state.histories.some(h=>h.student===s.id)||state.histories.some(h=>h.student===s.id&&h.status===outcome.input.value))&&`${s.name} ${s.studentId} ${org(s.college)} ${state.histories.filter(h=>h.student===s.id).map(h=>org(h.company)).join(' ')}`.toLowerCase().includes(q));const scopedHistories=state.histories.filter(h=>filtered.some(s=>s.id===h.student)&&(outcome.input.value==='All outcomes'||h.status===outcome.input.value));summary.replaceChildren(...[['Students',filtered.length],['Active placements',scopedHistories.filter(h=>h.status==='Active').length],['Completed',scopedHistories.filter(h=>h.status==='Completed').length],['Left placements',scopedHistories.filter(h=>h.status==='Left').length]].map(([label,n])=>A(E('div'),E('strong',String(n)),E('span',label))));list.replaceChildren();filtered.forEach(s=>{const b=B('',()=>{selected=s.id;render();[...list.querySelectorAll('[data-student-id]')].find(n=>n.dataset.studentId===s.id)?.focus({preventScroll:true});});b.dataset.studentId=s.id;b.setAttribute('aria-controls','platform-student-record');b.className='cycle-ticket';b.setAttribute('aria-pressed',String(selected===s.id));b.append(E('strong',s.name),E('small',`${s.studentId} · ${org(s.college)}`),status(state.histories.find(h=>h.student===s.id)?.status||s.stage));list.append(b);});if(!filtered.length)list.append(E('p','No students match these filters.','cycle-muted'));detail.replaceChildren();const s=filtered.find(s=>s.id===selected);if(!s){detail.append(E('h3','Select a student'),E('p','Inspect every recorded placement, the learning plan, reports, and verified hours.','cycle-muted'));return;}studentRecord(detail,s,render,outcome.input.value);}
+  function oversight(root){const panel=section('Student register','Student placements, verified training hours, and company evaluations.');panel.classList.add('platform-student-register');root.append(panel);const pageSize=10;let selected='',filtered=[],page=1;const search=field('Find a student','','search'),college=select('College',[['all','All colleges'],...model.organizations.filter(o=>o.type==='college').map(o=>[o.id,o.name])],'all'),outcome=select('Placement outcome',['All outcomes','Active','Completed','Left','No placement'],'All outcomes');search.input.placeholder='Name, student ID, college, or company';const tools=A(E('div',null,'cycle-toolbar register-toolbar'),search.wrap,college.wrap,outcome.wrap,B('Export register',()=>exportCsv([['Student','Student ID','College','Company','Role','Start','End','Outcome','Verified hours','Reason'],...filtered.flatMap(s=>{const h=state.histories.filter(h=>h.student===s.id&&(outcome.input.value==='All outcomes'||h.status===outcome.input.value));return (h.length?h:[{}]).map(h=>[s.name,s.studentId,org(s.college),h.company?org(h.company):'',h.role,h.start,h.end,h.status||s.stage,h.id?(window.BridgewayPartnerships?.placementHours(h)??'Not recorded'):'',h.reason]);})],'bridgeway-student-register.csv')));panel.append(tools);const summary=E('div',null,'cycle-metrics');panel.append(summary);const workspace=A(E('div',null,'cycle-register')),list=E('div',null,'cycle-register-list'),listCount=E('span','0 students','cycle-register-count'),pageSummary=E('span','','product-pagination__summary'),previous=B('Previous',()=>{if(page>1){page--;render();list.scrollIntoView({block:'nearest'});}}),next=B('Next',()=>{const pages=Math.max(1,Math.ceil(filtered.length/pageSize));if(page<pages){page++;render();list.scrollIntoView({block:'nearest'});}}),pager=A(E('nav',null,'product-pagination register-pagination'),pageSummary,A(E('span',null,'product-pagination__actions'),previous,next)),directoryHeading=A(E('header',null,'cycle-register-directory-heading'),A(E('div'),E('h2','Students'),E('p','Placement histories and outcomes','cycle-muted')),listCount),directory=A(E('section',null,'cycle-register-directory'),directoryHeading,list,pager),detail=E('section',null,'cycle-record-detail');search.wrap.classList.add('register-directory-search');directory.insertBefore(search.wrap,list);previous.className=next.className='product-pagination__button';pager.setAttribute('aria-label','Student register pages');detail.id='platform-student-record';workspace.append(directory,detail);panel.append(workspace);
+    function render(){const q=search.input.value.toLowerCase().trim();filtered=model.students.filter(s=>(college.input.value==='all'||s.college===college.input.value)&&(outcome.input.value==='All outcomes'||outcome.input.value==='No placement'&&!state.histories.some(h=>h.student===s.id)||state.histories.some(h=>h.student===s.id&&h.status===outcome.input.value))&&`${s.name} ${s.studentId} ${org(s.college)} ${state.histories.filter(h=>h.student===s.id).map(h=>org(h.company)).join(' ')}`.toLowerCase().includes(q));const pages=Math.max(1,Math.ceil(filtered.length/pageSize));page=Math.min(page,pages);const start=(page-1)*pageSize,pageItems=filtered.slice(start,start+pageSize);if(!pageItems.some(s=>s.id===selected))selected=pageItems[0]?.id||'';const scopedHistories=state.histories.filter(h=>filtered.some(s=>s.id===h.student)&&(outcome.input.value==='All outcomes'||h.status===outcome.input.value));summary.replaceChildren(...[['Students',filtered.length],['Active placements',scopedHistories.filter(h=>h.status==='Active').length],['Completed',scopedHistories.filter(h=>h.status==='Completed').length],['Left placements',scopedHistories.filter(h=>h.status==='Left').length]].map(([label,n])=>A(E('div'),E('strong',String(n)),E('span',label))));listCount.textContent=`${filtered.length} student${filtered.length===1?'':'s'}`;pager.hidden=filtered.length<=pageSize;pageSummary.textContent=filtered.length?`Showing ${start+1} to ${Math.min(start+pageSize,filtered.length)} of ${filtered.length}`:'No students';previous.disabled=page===1;next.disabled=page===pages;list.replaceChildren();pageItems.forEach(s=>{const b=B('',()=>{selected=s.id;render();[...list.querySelectorAll('[data-student-id]')].find(n=>n.dataset.studentId===s.id)?.focus({preventScroll:true});});b.dataset.studentId=s.id;b.setAttribute('aria-controls','platform-student-record');b.className='cycle-ticket';b.setAttribute('aria-pressed',String(selected===s.id));const identity=A(E('span',null,'cycle-register-identity'),E('strong',s.name),E('small',s.studentId),E('small',org(s.college)));b.append(identity,status(state.histories.find(h=>h.student===s.id)?.status||s.stage));list.append(b);});if(!filtered.length)list.append(E('p','No students match these filters.','cycle-muted cycle-register-empty'));detail.replaceChildren();const s=pageItems.find(s=>s.id===selected);if(!s){detail.append(E('h3','No student selected'),E('p','Adjust the filters to view a student record.','cycle-muted'));return;}studentRecord(detail,s,render,outcome.input.value);}
     const exportButton=tools.querySelector('button');exportButton.classList.add('is-primary','cycle-export-button');exportButton.prepend(E('i',null,'bi bi-download'));
     exportButton.querySelector('i').setAttribute('aria-hidden','true');
-    const exportNote=E('p','CSV download · Includes students and placement outcomes matching your filters.','cycle-muted');exportNote.id='registerExportNote';tools.after(exportNote);exportButton.setAttribute('aria-describedby',exportNote.id);
-    const updateExport=()=>{exportButton.disabled=!filtered.length;exportNote.textContent=filtered.length?`CSV download · ${filtered.length} matching student${filtered.length===1?'':'s'}. Includes placement histories for the selected outcome.`:'No matching students. Broaden the filters to export.';};
-    [search.input,college.input,outcome.input].forEach(n=>n.addEventListener(n===search.input?'input':'change',()=>{render();updateExport();}));render();updateExport();
+    const exportNote=E('p','The CSV includes students and placement outcomes matching your filters.','cycle-muted register-export-note');exportNote.id='registerExportNote';tools.after(exportNote);exportButton.setAttribute('aria-describedby',exportNote.id);
+    const updateExport=()=>{exportButton.disabled=!filtered.length;exportNote.textContent=filtered.length?`${filtered.length} matching student${filtered.length===1?'':'s'}. The CSV includes placement histories for the selected outcome.`:'No matching students. Broaden the filters to export.';};
+    [search.input,college.input,outcome.input].forEach(n=>n.addEventListener(n===search.input?'input':'change',()=>{page=1;render();updateExport();}));render();updateExport();
   }
   function publications(root,company=false){
-    let filter='All',drawer=null,drawerListing='',drawerOpener=null;
+    const pageSize=10;
+    let filter='All',drawer=null,drawerListing='',drawerOpener=null,page=1,filteredCount=0;
     const dedicatedCompanyPage=company&&root.id==='companyListingsPage';
     const deadlineLabel=value=>value&&Number.isFinite(Date.parse(value))?new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Amman'}).format(new Date(value+'T00:00:00Z')):'Not recorded';
     const panel=section(company?'Publication desk':'Listing review desk',company?'Submit for platform review. Approved opportunities are available across all active colleges.':'Review the opportunity before students from all colleges can discover it.');
@@ -519,20 +540,21 @@
     const pick=select('Publication status',['All','Pending review','Published','Rejected','Paused',...(company?['Deleted']:[])],'All');
     const search=field('Search listings','','search'),sort=select('Sort listings',['Pending first','Deadline: earliest first','Role: A to Z'],'Pending first'),filters=E('div',null,'publication-filters'),result=E('p','','publication-result');
     const filterButtons=[];
-    const list=E('div',null,'publication-table-wrap');
+    const list=E('div',null,'publication-table-wrap'),pageSummary=E('span','','product-pagination__summary'),previous=B('Previous',()=>{if(page>1){page--;render();list.scrollIntoView({block:'nearest'});}}),next=B('Next',()=>{const pages=Math.max(1,Math.ceil(filteredCount/pageSize));if(page<pages){page++;render();list.scrollIntoView({block:'nearest'});}}),pager=A(E('nav',null,'product-pagination publication-pagination'),pageSummary,A(E('span',null,'product-pagination__actions'),previous,next));
+    previous.className=next.className='product-pagination__button';pager.setAttribute('aria-label','Listing pages');
     {
-      panel.classList.add('publication-review-desk');panel.setAttribute('aria-label','Internship listings');panel.querySelector('header').remove();
+      panel.classList.add('publication-review-desk');panel.setAttribute('aria-label','Internship listings');panel.querySelector('header')?.classList.add('publication-mobile-heading');
       search.input.placeholder=company?'Search internships':'Search role, company, or skill';
       search.wrap.classList.add('publication-search');
       const searchIcon=E('i',null,'bi bi-search');searchIcon.setAttribute('aria-hidden','true');search.wrap.append(searchIcon);
       filters.setAttribute('role','group');filters.setAttribute('aria-label','Publication status');
       (company?['All','Published','Pending review','Paused','Rejected','Deleted']:['All','Pending review','Published','Paused','Rejected']).forEach(value=>{
-        const button=B('',()=>{filter=value;pick.input.value=value;render();});
+        const button=B('',()=>{filter=value;pick.input.value=value;page=1;render();});
         button.dataset.status=value;filterButtons.push(button);filters.append(button);
       });
       result.setAttribute('role','status');
-      panel.append(filters,A(E('div',null,'publication-toolbar'),search.wrap,sort.wrap),list,A(E('footer',null,'publication-table-footer'),result,E('p','All active colleges · Local restrictions apply','cycle-muted')));
-      search.input.addEventListener('input',render);sort.input.addEventListener('change',render);
+      panel.append(filters,A(E('div',null,'publication-toolbar'),search.wrap,sort.wrap),list,pager,A(E('footer',null,'publication-table-footer'),result,E('p','All active colleges. Local restrictions apply.','cycle-muted')));
+      search.input.addEventListener('input',()=>{page=1;render();});sort.input.addEventListener('change',()=>{page=1;render();});
     }
     if(company){
       panel.classList.add('company-publications');
@@ -615,9 +637,9 @@
     function renderDrawer(l,nextStatus=''){
       const detail=drawer.querySelector('.publication-detail');detail.replaceChildren();
       const title=E('h2',l.title);title.id='publicationDrawerTitle';
-      detail.append(A(E('header',null,'publication-detail-heading'),status(l.status),title,E('p',`${org(l.company)} · ${l.location}`,'cycle-muted')));
+      detail.append(A(E('header',null,'publication-detail-heading'),status(l.status),title,E('p',`${org(l.company)}, ${l.location.replaceAll(' · ',', ')}`,'cycle-muted')));
       const facts=E('dl',null,'publication-facts');
-      [['Application deadline',deadlineLabel(l.deadline)],['Open places',String(l.capacity)],['Training duration','8 weeks'],['Availability','All active colleges']].forEach(([label,value])=>facts.append(A(E('div'),E('dt',label),E('dd',value))));
+      [['Application deadline',deadlineLabel(l.deadline)],['Open places',String(l.capacity)],['Training duration',`${H.schedule(l).length} weeks · ${H.total(H.schedule(l))} hours`],['Availability','All active colleges']].forEach(([label,value])=>facts.append(A(E('div'),E('dt',label),E('dd',value))));
       const skills=E('div',null,'publication-skills');l.skills.split(',').map(s=>s.trim()).filter(Boolean).forEach(s=>skills.append(E('span',s)));
       if(l.categoryLabel)detail.append(A(E('p',null,'cycle-muted'),E('strong','Category: '),E('span',l.categoryLabel)));
       detail.append(facts,E('h3','Responsibilities'),E('p',l.description,'publication-description'),E('h3','Required skills'),skills);
@@ -669,7 +691,6 @@
         }
         if(company){const time=E('time',deadlineLabel(l.deadline));time.dateTime=l.deadline;cell('Deadline').append(time);}
         const actions=A(cell('Actions'),E('div',null,'publication-row-actions')).firstElementChild;
-        const view=B(company?'View listing':l.status==='Pending review'?'Review':'View details',()=>openListing(l,view),!company&&l.status==='Pending review');view.setAttribute('aria-haspopup','dialog');if(!company)actions.append(view);
         const menu=E('details',null,'publication-menu'),trigger=E('summary');trigger.setAttribute('aria-label',`Actions for ${l.title}`);trigger.append(publicationIcon('bi-three-dots'));
         const options=E('div',null,'publication-menu-options');
         const option=(label,next='')=>{const button=B(label,()=>{menu.open=false;if(company&&next==='Paused'){trigger.focus();confirmCompanyPause(l,trigger);}else openListing(l,trigger,next);});button.dataset.confirmation='custom';button.setAttribute('aria-haspopup','dialog');button.prepend(publicationIcon(next==='Paused'?'bi-pause-circle':next==='Published'?'bi-play-circle':'bi-file-earmark-text'));options.append(button);};
@@ -682,7 +703,7 @@
           };
           if(l.status==='Deleted')companyAction('Restore listing',()=>{l.status=l.deletedFromStatus||'Pending review';delete l.deletedAt;delete l.deletedFromStatus;filter='All';commit('Company restored listing');render();});
           else{companyAction('Edit listing',()=>edit(l));if(l.status==='Published')option('Pause listing','Paused');companyAction('Delete listing',()=>remove(l));}
-        }else{option('View listing');if(l.status==='Published')option('Pause listing','Paused');if(l.status==='Paused')option('Resume listing','Published');}
+        }else{option(l.status==='Pending review'?'Review listing':'View details');if(l.status==='Published')option('Pause listing','Paused');if(l.status==='Paused')option('Resume listing','Published');}
         menu.append(trigger,options);actions.append(menu);
         menu.addEventListener('toggle',()=>{if(menu.open)list.querySelectorAll('details[open]').forEach(other=>{if(other!==menu)other.open=false;});});
         menu.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();menu.open=false;trigger.focus();}});
@@ -721,15 +742,33 @@
         result.textContent=`${items.length} of ${state.listings.filter(l=>(!company||l.company==='company-1')&&(filter==='Deleted'||l.status!=='Deleted')).length} ${company?'internships':'listings'}${query?' matching your search':''}`;
       }
       items.sort((a,b)=>sort.input.value==='Role: A to Z'?a.title.localeCompare(b.title):sort.input.value==='Deadline: earliest first'?a.deadline.localeCompare(b.deadline):sort.input.value==='Published first'?Number(b.status==='Published')-Number(a.status==='Published'):Number(b.status==='Pending review')-Number(a.status==='Pending review'));
-      reviewTable(company?items.sort((a,b)=>state.listings.indexOf(a)-state.listings.indexOf(b)):items);
+      if(company)items.sort((a,b)=>state.listings.indexOf(a)-state.listings.indexOf(b));
+      filteredCount=items.length;const pages=Math.max(1,Math.ceil(filteredCount/pageSize));page=Math.min(page,pages);const start=(page-1)*pageSize;pager.hidden=filteredCount<=pageSize;pageSummary.textContent=filteredCount?`Showing ${start+1} to ${Math.min(start+pageSize,filteredCount)} of ${filteredCount}`:'No listings';previous.disabled=page===1;next.disabled=page===pages;
+      reviewTable(items.slice(start,start+pageSize));
     }
 
     panel.addEventListener('click',ev=>{list.querySelectorAll('details[open]').forEach(menu=>{if(!menu.contains(ev.target))menu.open=false;});});
     document.addEventListener('pointerdown',ev=>{if(!panel.contains(ev.target))list.querySelectorAll('details[open]').forEach(menu=>{menu.open=false;});});
-    pick.input.addEventListener('change',()=>{filter=pick.input.value||'All';render();});render();
+    pick.input.addEventListener('change',()=>{filter=pick.input.value||'All';page=1;render();});render();
   }
-function admissions(root,college=false){const panel=section(college?'Placement setup':'Applicant inbox',college?'Activate training after company acceptance. Keep or update the assigned academic supervisor.':'Review applicants, arrange interviews, and make your hiring decisions.');if(!college)panel.classList.add('cycle-applicant-inbox');root.prepend(panel);const tools=E('div',null,'cycle-toolbar'),search=field('Find an applicant','','search'),filter=select('Application status',['All','Pending','Accepted','Placed','Rejected','Withdrawn','Closed'],'All');tools.append(search.wrap);if(!college)tools.append(filter.wrap);if(!college)search.input.placeholder='Search by name, student ID, or role';panel.append(tools);const list=E('div');panel.append(list);search.input.addEventListener('input',render);filter.input.addEventListener('change',render);
-    function render(){list.replaceChildren();const apps=state.applications.filter(a=>college?student(a.student).college==='college-1'&&['Accepted','Placed'].includes(a.status):a.company==='company-1').filter(a=>(filter.input.value==='All'||college||a.status===filter.input.value)&&`${student(a.student).name} ${student(a.student).studentId} ${state.listings.find(l=>l.id===a.listing)?.title}`.toLowerCase().includes(search.input.value.toLowerCase().trim()));if(!apps.length){list.append(E('p',college?'No accepted applicants waiting for placement.':(search.input.value.trim()||filter.input.value!=='All'?'No applicants match these filters. Try another name or choose All statuses.':'Applications to your listings will appear here.'),'cycle-muted'));return;}apps.forEach(a=>{const s=student(a.student),l=state.listings.find(l=>l.id===a.listing);const row=A(E('section',null,'cycle-admission'),A(E('div'),E('strong',s.name),E('p',`${s.studentId} · ${l?.title} · ${org(a.company)}`,'cycle-muted')),status(a.status));row.append(B('Student details',()=>{const body=section(s.name,`${s.studentId} · ${org(s.college)}`);body.append(E('p',`GPA ${s.gpa} · Applied for ${l.title}`),status(a.status),E('p','Application. CV document contents are not stored or analyzed.','cycle-muted'));if(a.profile){body.append(E('h3',a.profile.name||'Student introduction'),E('p',a.profile.bio||''),E('p',a.profile.phone||''));}if(a.skills?.length)body.append(window.BridgewayJourney.skillsPanel(s.id,l,a.skills));(a.answers||[]).forEach(answer=>body.append(E('h3',answer.question),E('p',answer.answer)));if(a.closedReason)body.append(E('p',a.closedReason));dialog('Applicant record',body);}));if(college&&a.status==='Placed'){row.append(E('p',`Assigned to ${a.supervisor}. Training plan is ready for the company.`,'cycle-muted'));}else if(college){const supervisor=select('Academic supervisor',[['','Select a supervisor'],...[...new Set(['Dr. Ahmad S.',...model.students.filter(item=>item.college===s.college).map(item=>item.supervisor).filter(Boolean)])].map(name=>[name,name])],s.supervisor||'');row.append(supervisor.wrap,B('Activate placement',()=>{if(!supervisor.input.value){supervisor.input.setCustomValidity('Select an academic supervisor.');supervisor.input.reportValidity();supervisor.input.setCustomValidity('');return;}a.status='Placed';a.supervisor=supervisor.input.value;s.stage='Placed';s.company=a.company;s.supervisor=supervisor.input.value;const previous=state.histories.find(h=>h.student===s.id);if(previous&&previous.status!=='Active'&&state.plans[s.id]){(state.archivedPlans||={})[previous.id]=structuredClone(state.plans[s.id]);if(state.evaluations[s.id]){(state.archivedEvaluations||={})[previous.id]=structuredClone(state.evaluations[s.id]);delete state.evaluations[s.id];}delete state.plans[s.id];}state.histories.unshift({id:crypto.randomUUID(),student:s.id,company:a.company,role:l.title,start:new Date().toISOString().slice(0,10),end:'',status:'Active',reason:''});window.BridgewayCycle.seedPlan(s.id);window.BridgewayAcademicAssignments?.set(s.name,s.college,s.supervisor);commit(`College assigned a supervisor to ${s.name}`);render();},true));}else if(a.status==='Pending')row.append(A(E('div',null,'cycle-actions'),B('Accept applicant',()=>{if(state.applications.some(other=>other.id!==a.id&&other.student===a.student&&(other.status==='Accepted'||other.status==='Placed'&&state.histories.some(h=>h.student===a.student&&h.status==='Active')))){say('This student already has another accepted application or active placement.');return;}a.status='Accepted';s.stage='Awaiting placement';s.company=a.company;state.applications.filter(other=>other.id!==a.id&&other.student===a.student&&other.status==='Pending').forEach(other=>{other.status='Closed';other.closedReason='Another internship accepted this student.';other.closedAt=now();if(other.interview)other.interview.status='Cancelled';});commit(`Company accepted ${s.name}`);render();},true),B('Reject applicant',()=>{
+function admissions(root,college=false){
+    const panel=section(college?'Student internships':'Applicant inbox',college?'Monitor internships selected by students.':'Review applicants, arrange interviews, and make your hiring decisions.');
+    if(!college)panel.classList.add('cycle-applicant-inbox');
+    root.prepend(panel);
+    const tools=E('div',null,'cycle-toolbar'),search=field('Find an applicant','','search'),filter=select('Application status',['All','Pending','Accepted','Placed','Rejected','Withdrawn','Closed'],'All');
+    tools.append(search.wrap);if(!college)tools.append(filter.wrap);if(!college)search.input.placeholder='Search by name, student ID, or role';
+    panel.append(tools);const list=E('div');panel.append(list);search.input.addEventListener('input',render);filter.input.addEventListener('change',render);
+    if(!college)list.addEventListener('click',event=>{
+      const button=event.target.closest('.cycle-company-application .cycle-actions .cycle-button.is-primary');
+      if(!button||button.textContent.trim()!=='Accept applicant')return;
+      event.preventDefault();event.stopImmediatePropagation();
+      const name=button.closest('.cycle-company-application')?.querySelector('.cycle-applicant-heading strong')?.textContent.trim(),s=model.students.find(item=>item.name===name),company=identity().slice('company:'.length),application=state.applications.find(item=>item.student===s?.id&&item.company===company&&item.status==='Pending');
+      if(!application)return;
+      if(state.histories.some(history=>history.student===s.id&&history.status==='Active')||state.applications.some(other=>other.id!==application.id&&other.student===s.id&&other.status==='Placed')){say('This student already has an active placement.');return;}
+      application.status='Accepted';application.companyAcceptedAt=now();s.stage='Offer received';
+      commit(`Company accepted ${s.name}; the student can now choose this offer`);render();
+    },true);
+    function render(){list.replaceChildren();const apps=state.applications.filter(a=>college?student(a.student).college==='college-1'&&['Accepted','Placed'].includes(a.status):a.company==='company-1').filter(a=>(filter.input.value==='All'||college||a.status===filter.input.value)&&`${student(a.student).name} ${student(a.student).studentId} ${state.listings.find(l=>l.id===a.listing)?.title}`.toLowerCase().includes(search.input.value.toLowerCase().trim()));if(!apps.length){list.append(E('p',college?'No accepted applicants waiting for placement.':(search.input.value.trim()||filter.input.value!=='All'?'No applicants match these filters. Try another name or choose All statuses.':'Applications to your listings will appear here.'),'cycle-muted'));return;}apps.forEach(a=>{const s=student(a.student),l=state.listings.find(l=>l.id===a.listing);const row=A(E('section',null,'cycle-admission'),A(E('div'),E('strong',s.name),E('p',`${s.studentId} · ${l?.title} · ${org(a.company)}`,'cycle-muted')),status(a.status));row.append(B('Student details',()=>{const body=section(s.name,`${s.studentId} · ${org(s.college)}`);body.append(E('p',`GPA ${s.gpa} · Applied for ${l.title}`),status(a.status),E('p','Application. CV document contents are not stored or analyzed.','cycle-muted'));if(a.profile){body.append(E('h3',a.profile.name||'Student introduction'),E('p',a.profile.bio||''),E('p',a.profile.phone||''));}if(a.skills?.length)body.append(window.BridgewayJourney.skillsPanel(s.id,l,a.skills));(a.answers||[]).forEach(answer=>body.append(E('h3',answer.question),E('p',answer.answer)));if(a.closedReason)body.append(E('p',a.closedReason));dialog('Applicant record',body);}));if(college&&a.status==='Placed'){row.append(E('p',`Assigned to ${a.supervisor}. Training plan is ready for the company.`,'cycle-muted'));}else if(college){const supervisor=select('Academic supervisor',[['','Select a supervisor'],...[...new Set(['Dr. Ahmad S.',...model.students.filter(item=>item.college===s.college).map(item=>item.supervisor).filter(Boolean)])].map(name=>[name,name])],s.supervisor||'');row.append(supervisor.wrap,B('Activate placement',()=>{if(model.links.some(link=>link.college===s.college&&link.company===a.company&&link.status!=='Active')){say('This partnership is paused. Resume it before activating a new placement.');return;}if(!supervisor.input.value){supervisor.input.setCustomValidity('Select an academic supervisor.');supervisor.input.reportValidity();supervisor.input.setCustomValidity('');return;}a.status='Placed';a.supervisor=supervisor.input.value;s.stage='Placed';s.company=a.company;s.supervisor=supervisor.input.value;const previous=state.histories.find(h=>h.student===s.id);if(previous&&previous.status!=='Active'&&state.plans[s.id]){(state.archivedPlans||={})[previous.id]=structuredClone(state.plans[s.id]);if(state.evaluations[s.id]){(state.archivedEvaluations||={})[previous.id]=structuredClone(state.evaluations[s.id]);delete state.evaluations[s.id];}delete state.plans[s.id];}state.histories.unshift({id:crypto.randomUUID(),student:s.id,company:a.company,role:l.title,start:new Date().toISOString().slice(0,10),end:'',status:'Active',reason:''});window.BridgewayCycle.seedPlan(s.id);window.BridgewayAcademicAssignments?.set(s.name,s.college,s.supervisor);commit(`College assigned a supervisor to ${s.name}`);render();},true));}else if(a.status==='Pending')row.append(A(E('div',null,'cycle-actions'),B('Accept applicant',()=>{if(state.applications.some(other=>other.id!==a.id&&other.student===a.student&&(other.status==='Accepted'||other.status==='Placed'&&state.histories.some(h=>h.student===a.student&&h.status==='Active')))){say('This student already has another accepted application or active placement.');return;}a.status='Accepted';s.stage='Awaiting placement';s.company=a.company;state.applications.filter(other=>other.id!==a.id&&other.student===a.student&&other.status==='Pending').forEach(other=>{other.status='Closed';other.closedReason='Another internship accepted this student.';other.closedAt=now();if(other.interview)other.interview.status='Cancelled';});commit(`Company accepted ${s.name}`);render();},true),B('Reject applicant',()=>{
           const reject=()=>{if(a.status!=='Pending')return;a.status='Rejected';commit(`Company rejected ${s.name}`);render();};
           if(window.BridgewayKinetic?.confirmReject)window.BridgewayKinetic.confirmReject({
             title:s.name,onReject:reject,
@@ -757,15 +796,15 @@ function admissions(root,college=false){const panel=section(college?'Placement s
     if(role==='platform_admin'||location.pathname.includes('/platform-admin/')){
       const register=nav('platform-students','Student register','bi-people');oversight(register);
       const moderation=nav('platform-publications','Listing review','bi-file-check');publications(moderation);
-      const issues=document.getElementById('platform-issues');if(issues){[...issues.children].forEach(n=>n.hidden=true);const desk=E('div');issues.append(desk);tickets(desk,true);document.querySelector('[data-tab="platform-issues"] span').textContent='My Tickets';}
+      const issues=document.getElementById('platform-issues');if(issues){[...issues.children].forEach(n=>n.hidden=true);const desk=E('div');issues.append(desk);tickets(desk,true);document.querySelector('[data-tab="platform-issues"] span').textContent='Support';}
       document.querySelectorAll('.company-text-button[data-platform-tab="platform-issues"]').forEach(b=>b.textContent='Open support desk');
       const legacyIssues=document.getElementById('platformPriorityIssues')?.closest('section');if(legacyIssues)legacyIssues.hidden=true;
-      const issueNav=document.querySelector('[data-tab="platform-issues"]');if(issueNav){issueNav.setAttribute('aria-label','My Tickets');issueNav.title='My Tickets';}
+      const issueNav=document.querySelector('[data-tab="platform-issues"]');if(issueNav){issueNav.setAttribute('aria-label','Support');issueNav.title='Support';}
       const overview=document.getElementById('platform-overview');if(overview){const ops=section('Operations at a glance','Publication decisions, training visibility, and conversations across the platform.');const actions=E('div',null,'cycle-operations');for(const [key,tab]of [['listings','platform-publications'],['tickets','platform-issues'],['students','platform-students']]){const button=B('',()=>window.switchTab(tab));button.dataset.cycleCount=key;actions.append(button);}ops.append(actions);overview.prepend(ops);}
-      const titles={'platform-students':'Student register','platform-publications':'Listing review','platform-issues':'My Tickets'};document.querySelectorAll('.bw-tab-panel').forEach(p=>new MutationObserver(()=>{if(p.classList.contains('is-active')&&titles[p.id]){document.getElementById('platformPageTitle').textContent=titles[p.id];document.getElementById('platformPageDescription').textContent='Operations workspace';document.getElementById('platformOverviewTools').hidden=true;}}).observe(p,{attributes:true,attributeFilter:['class']}));
+      const titles={'platform-students':'Student register','platform-publications':'Listing review','platform-issues':'Support'};document.querySelectorAll('.bw-tab-panel').forEach(p=>new MutationObserver(()=>{if(p.classList.contains('is-active')&&titles[p.id]){document.getElementById('platformPageTitle').textContent=titles[p.id];document.getElementById('platformPageDescription').textContent='Operations workspace';document.getElementById('platformOverviewTools').hidden=true;}}).observe(p,{attributes:true,attributeFilter:['class']}));
     }else{
-      const ticketPanel=nav('tab-tickets','My Tickets','bi-chat-square-text');tickets(ticketPanel);
-      new MutationObserver(()=>{if(ticketPanel.classList.contains('is-active')&&role!=='student'){const heading=main.querySelector('h1');if(heading)heading.textContent='My Tickets';}}).observe(ticketPanel,{attributes:true,attributeFilter:['class']});
+      const ticketPanel=nav('tab-tickets','Support','bi-chat-square-text');tickets(ticketPanel);
+      new MutationObserver(()=>{if(ticketPanel.classList.contains('is-active')&&role!=='student'){const heading=main.querySelector('h1');if(heading)heading.textContent='Support';}}).observe(ticketPanel,{attributes:true,attributeFilter:['class']});
       document.querySelectorAll('.portal-report-issue').forEach(old=>old.remove());
     }
     const companyListingsPage=document.getElementById('companyListingsPage');
@@ -783,7 +822,7 @@ function admissions(root,college=false){const panel=section(college?'Placement s
       const candidates=document.getElementById('tab-candidates');if(candidates){[...candidates.children].forEach(n=>n.hidden=true);admissions(candidates);}
       for(const s of model.students.filter(s=>s.company==='company-1'&&state.histories.some(h=>h.student===s.id&&h.status==='Active')&&!['alice','ghaith'].includes(s.id))){const b=B('',()=>{document.getElementById('companyWeeklyPrompt').hidden=true;document.getElementById('companyWeeklyDetail').hidden=false;training(mount,s.id,'company');});b.className='company-student-button';b.append(E('strong',s.name),E('small',s.studentId));document.getElementById('weeklyStudentList').append(b);}
       const selected=document.getElementById('activeInternSelect').value;if(selected)training(mount,selected==='1'?'alice':'ghaith','company');
-      const submit=document.getElementById('submitRubricBtn');submit.addEventListener('click',ev=>{ev.stopImmediatePropagation();const id=document.getElementById('evaluationStudentSelect').value;if(student(id)?.company!=='company-1'||state.histories.find(h=>h.student===id)?.status!=='Active'||window.BridgewayJourney?.certificate(id)){say('Only your active interns can receive a final evaluation.');return;}if(!H.evaluationReady(state.plans[id])){say('Verify all eight weekly reports and all 120 training hours before opening the final evaluation.');return;}const scores=[...document.querySelectorAll('#rubricCriteriaContainer .bw-rubric-rating-row')].map(row=>Number(row.querySelector('.bw-scale-btn.is-active')?.dataset.val||0));if(scores.length!==8||scores.some(n=>!n)){say('Rate all eight evaluation criteria.');return;}state.evaluations[id]={scores,comments:document.getElementById('evaluationComments').value.trim(),company:'company-1',date:now()};commit(`Company evaluation forwarded to academic supervisor for ${student(id).name}`);dialog('Submitted assessment',window.BridgewayCycle.evaluation(id));},true);
+      const submit=document.getElementById('submitRubricBtn');submit.addEventListener('click',ev=>{ev.stopImmediatePropagation();const id=document.getElementById('evaluationStudentSelect').value;if(student(id)?.company!=='company-1'||state.histories.find(h=>h.student===id)?.status!=='Active'||window.BridgewayJourney?.certificate(id)){say('Only your active interns can receive a final evaluation.');return;}if(!H.evaluationReady(state.plans[id])){say('Verify every required weekly report before opening the final evaluation.');return;}const scores=[...document.querySelectorAll('#rubricCriteriaContainer .bw-rubric-rating-row')].map(row=>Number(row.querySelector('.bw-scale-btn.is-active')?.dataset.val||0));if(scores.length!==8||scores.some(n=>!n)){say('Rate all eight evaluation criteria.');return;}state.evaluations[id]={scores,comments:document.getElementById('evaluationComments').value.trim(),company:'company-1',date:now()};commit(`Company evaluation forwarded to academic supervisor for ${student(id).name}`);dialog('Submitted assessment',window.BridgewayCycle.evaluation(id));},true);
     }
     if(role==='supervisor'){
       const supervisor='Dr. Ahmad S.',panel=document.getElementById('tab-reports');
@@ -799,7 +838,6 @@ function admissions(root,college=false){const panel=section(college?'Placement s
       const detail=document.getElementById('supervisorReportDetail');if(detail){detail.dataset.cycleManaged='true';detail.querySelectorAll('.report-week-tracker,.report-student-summary,.report-document').forEach(n=>n.hidden=true);const mount=E('section',null,'cycle-training');detail.append(mount);const original=window.reviewStudentReport;window.reviewStudentReport=(name,...args)=>{original(name,...args);const s=model.students.find(s=>s.name===name);if(s)training(mount,s.id,'supervisor');};}
     }
     if(role==='admin'&&document.getElementById('tab-approved')){
-      admissions(document.getElementById('tab-approved'),true);
       const reason=field('Reason for ending the placement','','textarea');reason.input.maxLength=1500;document.querySelector('#terminateModal .bw-modal-body')?.append(reason.wrap);
       document.getElementById('confirmTerminateBtn')?.addEventListener('click',ev=>{if(!reason.input.value.trim()){ev.stopImmediatePropagation();reason.input.setCustomValidity('Record why the placement is ending.');reason.input.reportValidity();reason.input.setCustomValidity('');return;}const name=document.getElementById('terminateStudentName').textContent,s=model.students.find(s=>s.name===name),h=state.histories.find(h=>h.student===s?.id&&h.status==='Active');if(h){h.status='Left';h.end=new Date().toISOString().slice(0,10);h.reason=reason.input.value.trim();h.verifiedHours=hours(s.id);queueMicrotask(()=>commit(`College ended the placement for ${name}`));}},true);
     }
@@ -810,7 +848,7 @@ function admissions(root,college=false){const panel=section(college?'Placement s
       document.querySelectorAll('[data-weekly-id]').forEach(button=>{
         const s=student(button.dataset.weeklyId==='1'?'alice':button.dataset.weeklyId==='2'?'ghaith':button.dataset.weeklyId),plan=state.plans[s?.id];if(!plan?.length)return;
         const week=H.focusWeek(plan)+1;button.dataset.weeklyWeek=String(week);
-        const small=button.querySelector('small');if(small)small.textContent=`ID ${s.studentId} · ${plan.every(w=>w.status==='verified')?'All weeks verified':`Week ${week} of 8`}`;
+        const small=button.querySelector('small');if(small)small.textContent=`ID ${s.studentId} · ${plan.every(w=>w.status==='verified')?'All weeks verified':`Week ${week} of ${plan.length}`}`;
       });
       const companyPosts=document.getElementById('kpiActivePosts');if(companyPosts)companyPosts.textContent=published().filter(l=>l.company==='company-1').length;
       const pendingApplications=document.getElementById('companyApplicationsMetric');if(pendingApplications)pendingApplications.textContent=state.applications.filter(a=>a.company==='company-1'&&a.status==='Pending').length;if(pendingApplications)pendingApplications.closest('button').classList.toggle('has-pending',Number(pendingApplications.textContent)>0);
@@ -839,6 +877,7 @@ function admissions(root,college=false){const panel=section(college?'Placement s
       const labels={listings:`${pending} ${pending===1?'listing':'listings'} awaiting review`,tickets:`${tickets} active ${tickets===1?'ticket':'tickets'}`,students:`${students} ${students===1?'student':'students'} in the register`};
       document.querySelectorAll('[data-cycle-count]').forEach(button=>button.textContent=labels[button.dataset.cycleCount]);
     }
+    H.mount(window.BridgewayCycle);
     updateCounts();document.addEventListener('bridgeway:cycle-change',updateCounts);
     const syncCollege=()=>{if(role!=='admin')return;document.querySelectorAll('#tab-approved tbody tr[data-student-id]').forEach(row=>{const h=state.histories.find(h=>h.student===row.dataset.studentId);if(!h||h.status==='Active')return;row.cells[5].replaceChildren(status(h.status));row.cells[6].replaceChildren(E('span','History retained','cycle-muted'));});const count=document.querySelector('[data-tab="tab-approved"] .bw-tab-badge');if(count)count.textContent=new Set(state.histories.filter(h=>student(h.student)?.college==='college-1').map(h=>h.student)).size;};
     syncCollege();document.addEventListener('bridgeway:cycle-change',syncCollege);

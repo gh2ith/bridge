@@ -1,5 +1,8 @@
 # Local editor state, dependencies, and credentials
 .vs/
+**/bin/
+**/obj/
+*.csproj.user
 .vscode/
 node_modules/
 .env

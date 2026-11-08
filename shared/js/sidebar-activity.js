@@ -25,12 +25,14 @@
    items['tab-progress']=(state.plans[id]||[]).flatMap((w,i)=>(w.tasks||[]).filter(t=>!t.removedAt).map(t=>[t.id,JSON.stringify([t.updatedAt,t.submissions?.at(-1)?.review])]));
    if(state.certificates?.[id])items['tab-progress'].push(['certificate',state.certificates[id].id]);
   }
+  if(role==='student'||role==='supervisor')items['tab-supervisor-meetings']=(state.supervisorMeetings?.records||[]).filter(m=>role==='student'?'student:'+m.student===viewer:m.supervisor===viewer).filter(m=>m.history?.at(-1)?.actor!==viewer).map(m=>[m.id,JSON.stringify([m.status,m.updatedAt,m.revision,m.history?.length])]);
+  if(role==='student')items['tab-supervisor-meetings'].push(...state.applications.filter(a=>'student:'+a.student===viewer&&a.interview&&['Requested','Cancelled','Declined','Completed'].includes(a.interview.status)).map(a=>['interview:'+a.id,JSON.stringify([a.status,a.interview])]));
   if(['company','supervisor','admin'].includes(role)){
    const students=model.students.filter(s=>role==='company'?s.company==='company-1':role==='admin'?s.college==='college-1':s.supervisor==='Dr. Ahmad S.');
    items['tab-progress-monitor']=students.flatMap(s=>(state.plans[s.id]||[]).flatMap(w=>(w.tasks||[]).filter(t=>!t.removedAt).map(t=>[t.id,JSON.stringify([t.updatedAt,t.submissions?.length,t.submissions?.at(-1)?.review])])));
    if(role==='admin')items['tab-completion']=students.filter(s=>state.academicEvaluations?.[s.id]).map(s=>[s.id,JSON.stringify(state.academicEvaluations[s.id])]);
   }
-  if(role==='admin')items['tab-approved']=state.applications.filter(a=>a.status==='Accepted'&&model.students.find(s=>s.id===a.student)?.college==='college-1').map(a=>[a.id,JSON.stringify([a.status,a.at])]);
+  if(role==='admin')items['tab-approved']=model.students.filter(s=>s.college==='college-1'&&!s.supervisor&&state.histories.some(history=>history.student===s.id&&history.status==='Active')).map(s=>[s.id,JSON.stringify(['supervisor-missing',state.histories.find(history=>history.student===s.id&&history.status==='Active')?.id])]);
   if(role==='platform_admin')items['platform-publications']=state.listings.filter(l=>l.status==='Pending review').map(l=>[l.id,JSON.stringify([l.updated,l.review,l.title])]);
   return items;
  }
@@ -54,8 +56,9 @@
     nav.setAttribute('aria-label',label+(fresh?', new activity':''));nav.title=label+(fresh?' · New activity':'');
    });
   }
-  document.querySelectorAll('.bw-masar-nav [data-tab]').forEach(nav=>nav.addEventListener('click',()=>{mark(nav.dataset.tab,sources(C,role,model)[nav.dataset.tab]||[]);sync();}));
+  document.querySelector('.bw-masar-nav')?.addEventListener('click',event=>{const nav=event.target.closest('[data-tab]');if(nav){mark(nav.dataset.tab,sources(C,role,model)[nav.dataset.tab]||[]);sync();}});
   document.addEventListener('bridgeway:cycle-change',sync);
+  document.addEventListener('bridgeway:sidebar-views-ready',sync);
   window.addEventListener('hashchange',sync);
   const observer=new MutationObserver(sync);document.querySelectorAll('.bw-tab-panel').forEach(panel=>observer.observe(panel,{attributes:true,attributeFilter:['class']}));sync();
  }));

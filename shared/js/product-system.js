@@ -2,6 +2,31 @@
 (() => {
   'use strict';
 
+  // Put row actions in the browser's top layer so table scrolling cannot clip them.
+  document.addEventListener('toggle', event => {
+    const menu=event.target;
+    if(!menu.matches?.('details.publication-menu,details.portal-more-menu'))return;
+    const panel=menu.querySelector('.publication-menu-options,.portal-more-content'),trigger=menu.querySelector('summary');
+    if(!panel||!trigger||!panel.showPopover)return;
+    trigger.title ||= 'Actions';
+    if(!panel.hasAttribute('popover')){
+      panel.setAttribute('popover','auto');
+      panel.addEventListener('toggle',()=>{if(!panel.matches(':popover-open')&&menu.open)menu.open=false;});
+      panel.addEventListener('keydown',e=>{const buttons=[...panel.querySelectorAll('button:not(:disabled),a[href]')];if(e.key==='Escape'){menu.open=false;panel.hidePopover();trigger.focus();}else if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();const current=buttons.indexOf(document.activeElement);const index=e.key==='Home'?0:e.key==='End'?buttons.length-1:(current+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length;buttons[index]?.focus();}});
+    }
+    if(!menu.open){if(panel.matches(':popover-open'))panel.hidePopover();return;}
+    panel.showPopover();
+    const rect=trigger.getBoundingClientRect(),bounds=panel.getBoundingClientRect();
+    panel.style.left=Math.max(12,Math.min(rect.right-bounds.width,innerWidth-bounds.width-12))+'px';
+    panel.style.top=(rect.bottom+bounds.height+8<innerHeight?rect.bottom+6:Math.max(12,rect.top-bounds.height-6))+'px';
+  },true);
+  const closeRowActions=event=>{
+    if(event?.target?.closest?.('.publication-menu-options,.portal-more-content'))return;
+    document.querySelectorAll('.publication-menu[open],.portal-more-menu[open]').forEach(menu=>menu.open=false);
+  };
+  window.addEventListener('resize',closeRowActions);
+  document.addEventListener('scroll',closeRowActions,true);
+
   const PAGE_SIZE = 10;
   const tableSelector = [
     '.bw-table tbody',

@@ -17,14 +17,14 @@
     const muted=text=>E('p',text,'journal-muted');
     function record(){
       const history=C.state.histories.find(h=>h.student===student.id),body=E('div');
-      if(window.BridgewayKinetic)body.append(window.BridgewayKinetic.credential({student:student.name,company:C.org(student.company),hours:C.hours(student.id),complete:weeks.length===8&&weeks.every(w=>w.status==='verified')&&C.hours(student.id)>=120,start:history?.start||'',end:history?.end||''}));
+      if(window.BridgewayKinetic)body.append(window.BridgewayKinetic.credential({student:student.name,company:C.org(student.company),hours:C.hours(student.id),target:window.BridgewayTrainingHours.target(student.id),complete:window.BridgewayTrainingHours.evaluationReady(weeks),start:history?.start||'',end:history?.end||''}));
       if(C.state.evaluations[student.id])body.append(B('View company evaluation',()=>C.dialog('Company evaluation',C.evaluation(student.id))));
       body.append(window.BridgewayJourney.certificateCard(student.id));C.dialog('Your training record',body);
     }
     const shell=E('div',null,'learning-journal');root.replaceChildren(shell);
     function render(){
       weeks=C.state.plans[student.id];shell.replaceChildren();
-      if(!weeks?.length){shell.append(A(E('section',null,'journal-empty'),icon('journal-bookmark'),E('h2','Your training starts here'),muted('Your eight-week plan will appear here once your internship placement is set up. You can track applications or explore available roles in the meantime.'),B('View applications',()=>window.switchTab('tab-applications'),true),B('Explore roles',()=>window.switchTab('tab-opportunities'))));return;}
+      if(!weeks?.length){shell.append(A(E('section',null,'journal-empty'),icon('journal-bookmark'),E('h2','Your training starts here'),muted('Your agreed training plan will appear after you accept an internship offer. You can review offers or explore available roles in the meantime.'),B('View applications',()=>window.switchTab('tab-applications'),true),B('Browse opportunities',()=>window.switchTab('tab-opportunities'))));return;}
       selected=Math.min(selected,weeks.length-1);
 
       const company=E('section',null,'journal-employer');
@@ -34,41 +34,42 @@
         details.append(A(E('div'),E('dt',label),E('dd',text)));
       }
       company.append(details);
-      const hours=C.hours(student.id),verified=weeks.filter(w=>w.status==='verified').length;
+      const target=window.BridgewayTrainingHours.target(student.id),hours=C.hours(student.id),verified=weeks.filter(w=>w.status==='verified').length;
       const completion=E('section',null,'journal-progress training-hours-card');
-      completion.setAttribute('aria-label',hours+' of 120 training hours verified. '+verified+' of '+weeks.length+' weeks verified.');
+      completion.setAttribute('aria-label',hours+' of '+target+' training hours verified. '+verified+' of '+weeks.length+' weeks verified.');
       const cardTitle=A(E('div',null,'training-hours-heading'),E('span','Verified training hours'),icon('patch-check'));
-      const total=A(E('div',null,'training-hours-total'),A(E('div',null,'training-hours-number'),E('strong',String(hours)),E('span','hours')),E('p','of 120 required hours'));
+      const total=A(E('div',null,'training-hours-total'),A(E('div',null,'training-hours-number'),E('strong',String(hours)),E('span','hours')),E('p','of '+target+' required hours'));
       const ring=E('div',null,'training-hours-ring');
       ring.setAttribute('aria-hidden','true');
       const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
       svg.setAttribute('viewBox','0 0 100 100');
-      const circumference=2*Math.PI*40,segment=circumference/8-3;
-      for(let index=0;index<8;index++){
-        const fill=Math.min(1,Math.max(0,(hours-index*15)/15));
+      const circumference=2*Math.PI*40,segment=circumference/weeks.length-3;
+      for(let index=0;index<weeks.length;index++){
+        const fill=Math.min(1,Math.max(0,weeks[index].status==='verified'?1:0));
         for(const [kind,length] of [['track',segment],['fill',segment*fill]]){
           const arc=document.createElementNS(svg.namespaceURI,'circle');
           arc.setAttribute('cx','50');arc.setAttribute('cy','50');arc.setAttribute('r','40');
           arc.setAttribute('class','training-ring-'+kind);
           arc.setAttribute('stroke-dasharray',length+' '+(circumference-length));
-          arc.setAttribute('transform','rotate('+(-90+index*45)+' 50 50)');
+          arc.setAttribute('transform','rotate('+(-90+index*(360/weeks.length))+' 50 50)');
           svg.append(arc);
         }
       }
-      ring.append(svg,E('span',Math.round(Math.min(1,hours/120)*100)+'%'));
+      ring.append(svg,E('span',Math.round(Math.min(1,hours/target)*100)+'%'));
       const content=A(E('div',null,'training-hours-content'),total,ring);
-      const footer=A(E('div',null,'training-hours-footer'),E('span',hours>=120?'Hours target reached':'120-hour target','training-hours-target'));
+      const footer=A(E('div',null,'training-hours-footer'),E('span',hours>=target?'Hours target reached':target+'-hour target','training-hours-target'));
       completion.append(cardTitle,content,footer);
       company.append(B('View training record', record));
 
       const summary=E('section',null,'journal-summary');summary.setAttribute('aria-label','Training overview');summary.append(completion,company);if(window.BridgewayJourney.certificate(student.id))summary.append(window.BridgewayJourney.certificateCard(student.id,{compact:true}));shell.append(summary);
-      const journey=A(E('section',null,'journal-journey'),A(E('header'),E('h2','Your eight-week journey'),E('span','Choose a week to explore'))),nav=E('nav',null,'journal-stations');nav.setAttribute('aria-label','Training weeks');journey.append(nav);shell.append(journey);
+      const journey=A(E('section',null,'journal-journey'),A(E('header'),E('h2','Your training plan'),E('span','Choose a week to explore'))),nav=E('nav',null,'journal-stations');nav.setAttribute('aria-label','Training weeks');journey.append(nav);shell.append(journey);
       const body=E('div',null,'journal-workspace');shell.append(body);
       const announcement=E('span',null,'journal-announcement');announcement.setAttribute('role','status');announcement.setAttribute('aria-atomic','true');shell.append(announcement);
       const buttons=weeks.map((w,i)=>{
         const restricted=C.reportRestricted(student.id),display=view(w,restricted),button=B('',()=>choose(i,true));button.className='journal-station';button.dataset.state=display.state;button.setAttribute('aria-pressed',String(i===selected));button.setAttribute('aria-controls','journal-week-content');button.setAttribute('aria-label',`Week ${i+1}: ${w.title}. ${display.status}${restricted?'. Reports restricted by supervisor':''}`);
         button.append(A(E('span',null,'journal-station-top'),E('span','Week '+String(i+1).padStart(2,'0')),icon(restricted?'lock':w.status==='verified'?'check2':w.status==='submitted'?'clock':'circle')),E('strong',w.title),E('small',display.status));nav.append(button);return button;
       });
+      const weekPicker=E('select');weekPicker.setAttribute('aria-label','Choose training week');weeks.forEach((w,i)=>{const option=E('option',`Week ${i+1}: ${w.title}`);option.value=i;weekPicker.append(option);});weekPicker.addEventListener('change',()=>choose(Number(weekPicker.value),true));journey.querySelector('header > span').replaceWith(weekPicker);
       nav.addEventListener('keydown',event=>{
         const current=buttons.indexOf(document.activeElement);
         if(current<0||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
@@ -78,6 +79,7 @@
       });
       function choose(index,user=false){
         selected=index;
+        weekPicker.value=String(index);requestAnimationFrame(()=>{nav.scrollLeft=buttons[index].offsetLeft-nav.offsetLeft;});
         selectedStatus=weeks[index].status;
         buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
         if(user){const url=new URL(location.href);url.searchParams.set('trainingWeek',String(index+1));history.replaceState(null,'',url);}

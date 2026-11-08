@@ -131,7 +131,7 @@
     const rules=[
       [/^Restrict view$/, 'Restrict all student reports?', 'Company feedback, objective results and review notes will be hidden from every student assigned to you, for all weeks. Plans and verified hours remain visible.', 'Restrict view'],
       [/^Make reports visible$/, 'Show all student reports?', 'All assigned students will be able to read their company feedback, objective results and review notes for every submitted week.', 'Make reports visible'],
-      [/^Accept applicant$/, 'Accept this applicant?', 'This records the company’s acceptance and automatically closes the student’s other pending applications. The college then administers placement and training activation.', 'Accept applicant'],
+      [/^Accept applicant$/, 'Accept this applicant?', 'This sends an accepted offer to the student. Their other applications remain open until they choose one offer; training starts when they confirm.', 'Accept applicant'],
       [/^Reject applicant$/, 'Reject this applicant?', 'This records a rejection for this internship application. Other applications and existing training records are unchanged.', 'Reject applicant'],
       [/^Withdraw(?: application)?$/, 'Withdraw this application?', 'The company will no longer consider this application. This does not affect other applications or existing training.', 'Withdraw application'],
       [/^Approve & publish$/, 'Approve and publish this internship?', 'The listing becomes discoverable by students at all active colleges, subject to each college’s local availability restrictions.', 'Approve & publish'],
@@ -139,7 +139,6 @@
       [/^Pause publication$/, 'Pause this publication?', 'The listing will stop accepting new applications. Existing applications, placements and training history remain intact.', 'Pause publication'],
       [/^Resume publication$/, 'Resume this publication?', 'Eligible students will be able to discover and apply to this listing again.', 'Resume publication'],
       [/^Resume(?: partnership| listing| for my college)?$/, 'Resume access?', 'New applications may resume only when the existing account and partnership requirements allow it. Existing training and history remain intact.', 'Resume access'],
-      [/^Activate placement$/, 'Activate this placement?', 'Assign the selected academic supervisor and begin placement administration for the company-accepted applicant. This is not a second hiring decision.', 'Activate placement'],
       [/^Verify \d+ hours$/, 'Verify this weekly report?', 'Confirm the company’s report and objective assessments. The reported hours will count toward the student’s verified training total.', label],
       [/^Approve report(?: · \d+ h)?$/, 'Approve the company’s report?', 'Approve the company’s submitted weekly review and verify its reported hours. This does not create or change a student rating.', label],
       [/^Request revision$/, 'Request a report revision?', 'The company will need to revise this report using your review notes before it can be verified.', 'Request revision'],
@@ -173,7 +172,6 @@
     if(button.form?.id==='standalonePostForm'&&button.type==='submit')label='Submit for review';
     const listing=button.closest('[data-listing-id]'),reason=listing?.querySelector('textarea');
     if(reason&&['Reject','Pause publication'].includes(label)&&!reason.value.trim())return null; // Existing inline validation explains the missing reason.
-    if(label==='Activate placement'&&!button.closest('.cycle-admission')?.querySelector('select')?.value)return null;
     if(label==='Request revision'&&!button.closest('.supervisor-review-footer')?.querySelector('textarea')?.value.trim())return null;
     if(label==='Reject'&&!button.closest('[data-listing-id]'))label='Reject applicant';
     const spec=actionPolicy(label),record=button.closest('.cycle-admission,[data-listing-id],.studio-application')?.querySelector('strong,h2')?.textContent.trim();
@@ -424,12 +422,12 @@
     const normalizeStatuses=()=>document.querySelectorAll('[data-application-status] .bw-badge,#companyCandidatesTableBody .bw-badge,#companyAcceptedTableBody .bw-badge,#candidateTableBody .bw-badge').forEach(badge=>{
       const replacement=applicationStatuses[badge.textContent.trim()];if(replacement)badge.textContent=replacement;
       const status=badge.textContent.trim();
-      if(status==='Accepted · awaiting placement'){badge.title='Accepted by the host company. The college handles placement setup and supervisor assignment.';return;}
+      if(status==='Accepted · awaiting placement'){badge.title='Accepted by the host company. The student can choose this offer from Applications.';return;}
       if(status==='Active intern'){badge.title='Training is active.';return;}
       if(!['Application pending','Company accepted','Company rejected'].includes(status))return;
       badge.classList.remove('bw-badge-blue','bw-badge-success','bw-badge-amber','bw-badge-danger');
       badge.classList.add(status==='Application pending'?'bw-badge-amber':status==='Company accepted'?'bw-badge-success':'bw-badge-danger');
-      badge.title=status==='Application pending'?'The host company has not made a hiring decision.':status==='Company accepted'?'Accepted by the host company. The college handles placement setup and supervisor assignment.':'The host company declined this application.';
+      badge.title=status==='Application pending'?'The host company has not made a hiring decision.':status==='Company accepted'?'Accepted by the host company. The student can choose this offer from Applications.':'The host company declined this application.';
     });
     normalizeStatuses();syncSemanticColors();
     new MutationObserver(records=>{

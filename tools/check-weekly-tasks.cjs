@@ -47,6 +47,7 @@ function fixture(savedState) {
     commit: action => { commits.push(action); persisted = JSON.stringify(state); }
   };
   const context = vm.createContext({ window: { BridgewayCycle: C }, crypto: { randomUUID }, Date, structuredClone, URL });
+  vm.runInContext(readFileSync(resolve(__dirname,'../shared/js/training-hours.js'),'utf8'),context);
   vm.runInContext(source, context, { filename: 'weekly-tasks.js' });
   return {
     state, students, C, commits, api: context.window.BridgewayWeeklyTasks,
@@ -64,6 +65,17 @@ function rejectsWithoutChange(harness, action) {
 }
 
 const taskValues = { title: 'Build the profile screen', instructions: 'Use the agreed wireframe and document keyboard behavior.', dueDate: '2026-11-02' };
+test('locked future weeks allow task planning but block student work and company reviews',()=>{
+  const h=fixture(),task=h.api.submit('ghaith',1,taskValues);
+  h.api.update('ghaith',1,task.id,{...taskValues,title:'Future plan'});
+  h.as('student:ghaith');rejectsWithoutChange(h,()=>h.api.deliver('ghaith',1,task.id,{description:'Too early'}));
+  task.submissions=[{version:1,description:'Existing draft work'}];
+  h.as('company:company-1');rejectsWithoutChange(h,()=>h.api.review('ghaith',1,task.id,'Completed',''));
+  h.state.plans.ghaith[0].status='submitted';
+  h.api.review('ghaith',1,task.id,'Changes requested','Add evidence');
+  h.as('student:ghaith');h.api.deliver('ghaith',1,task.id,{description:'Now open'});
+  assert.equal(task.submissions.length,2);
+});
 
 test('task editor saves attachment drafts with the task without sharing draft references',()=>{
   const h=fixture(),files=[{id:'pdf-1',name:'Guide.pdf',owner:'company:company-1',data:'JVBERi0='}];

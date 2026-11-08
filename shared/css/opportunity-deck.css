@@ -157,3 +157,150 @@
 .gallery-card-front .role-seat-count { padding:5px 9px;border-radius:7px;background:#ffffff24;color:#fff;font-weight:700; }
 .role-catalog-card .role-deadline { color:var(--bw-text-secondary);font-size:12px;line-height:1.5; }
 @media(max-width:600px){ .role-catalog-search { max-width:none; } }
+
+/* Opportunities directory: search first, role-first cards, details on demand. */
+.student-gallery .opportunities-intro { max-width:720px;margin:0 0 24px; }
+.student-gallery .opportunities-intro p { margin:0;color:var(--bw-text-secondary);font-size:15px;line-height:1.6; }
+.opportunity-listings { min-width:0;--opportunity-control:48px; }
+body.platform-rework .opportunity-listings .role-catalog { padding:0;background:transparent;border-radius:0; }
+.opportunity-filters { display:grid;grid-template-columns:minmax(280px,2fr) minmax(180px,1fr) minmax(190px,1fr);gap:12px;padding:20px;background:var(--bw-surface);border-radius:16px; }
+.opportunity-filter { display:grid;gap:8px;min-width:0;color:var(--bw-text);font-size:13px;font-weight:600; }
+.opportunity-filter :is(input,select) { box-sizing:border-box;width:100%;min-width:0;height:var(--opportunity-control);padding:0 14px;border:1px solid var(--bw-border);border-radius:10px;background:var(--bw-bg);color:var(--bw-text);font:inherit;font-weight:400;transition:border-color .16s ease,background-color .16s ease; }
+.opportunity-filter input::placeholder { color:var(--bw-text-secondary);opacity:1; }
+.opportunity-filter :is(input,select):hover { border-color:color-mix(in srgb,var(--bw-primary) 45%,var(--bw-border)); }
+.opportunity-filter :is(input,select):focus-visible { outline:2px solid var(--bw-primary);outline-offset:2px;border-color:transparent; }
+.opportunity-search-control { position:relative;min-width:0; }
+.opportunity-search-control > i { position:absolute;inset-inline-start:14px;top:50%;z-index:1;translate:0 -50%;font-size:16px;color:var(--bw-text-secondary);pointer-events:none; }
+.opportunity-search-control > input { padding-inline-start:42px; }
+.opportunity-results { display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:44px;margin:8px 0 12px; }
+.opportunity-result-count { margin:0;color:var(--bw-text-secondary);font-size:13px;font-variant-numeric:tabular-nums; }
+.opportunity-results .opportunity-clear { height:40px;min-height:40px;padding:0 16px;color:var(--bw-primary);font-size:13px;background:transparent;border:0;border-radius:8px; }
+.opportunity-results .opportunity-clear:hover { background:var(--bw-primary-light); }
+.opportunity-results .opportunity-clear[hidden] { display:none; }
+.opportunity-listings .role-catalog-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:16px; }
+body.platform-rework .opportunity-listings .role-catalog-card { min-height:300px;padding:28px;background:var(--bw-surface);border:0;border-radius:16px;gap:0; }
+.opportunity-card-heading { display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px; }
+.opportunity-card-heading > div { min-width:0; }
+body.platform-rework .opportunity-listings .opportunity-title { margin:0 0 6px;color:var(--bw-text);font-size:clamp(19px,1.5vw,22px)!important;font-weight:600!important;line-height:1.3!important;letter-spacing:-.02em;overflow-wrap:anywhere; }
+body.platform-rework .opportunity-listings .role-catalog-company { margin:0;color:var(--bw-text-secondary)!important;font-size:13px;font-weight:500; }
+.opportunity-card-status { flex:0 0 auto;padding:5px 9px;border-radius:7px;background:var(--bw-bg-alt);color:var(--bw-text-secondary);font-size:12px;font-weight:600;line-height:1.4;white-space:nowrap; }
+.opportunity-card-status.is-positive { background:color-mix(in srgb,var(--bw-success,#00825c) 10%,var(--bw-surface));color:var(--bw-success,#00825c); }
+body.platform-rework .opportunity-listings .role-catalog-meta { display:flex;flex-wrap:wrap;gap:10px 18px;margin:0 0 18px;color:var(--bw-text-secondary);font-size:12px; }
+.opportunity-listings .role-catalog-meta span { display:inline-flex;align-items:center;gap:7px; }
+.opportunity-listings .role-catalog-meta i { margin:0!important;color:var(--bw-text-secondary);font-size:14px; }
+body.platform-rework .opportunity-listings .role-catalog-description { display:-webkit-box;min-height:44px;margin:0 0 20px;color:var(--bw-text-secondary);font-size:14px;line-height:1.6;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden; }
+.opportunity-listings .role-catalog-card footer { display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-top:auto;padding-top:20px;border-top:1px solid var(--bw-border); }
+.opportunity-listings .role-catalog-card .studio-skills { display:flex;flex-wrap:wrap;gap:7px;min-width:0;margin:0; }
+.opportunity-listings .role-catalog-card .studio-skills span { padding:5px 8px;border:0;border-radius:6px;background:var(--bw-bg-alt);color:var(--bw-text-secondary);font-size:12px;line-height:1.4; }
+body.platform-rework .opportunity-card-action { flex:0 0 auto;height:40px;min-height:40px;padding:0 16px;border:0;border-radius:9px;background:var(--bw-bg-alt);color:var(--bw-text);font-size:13px!important;font-weight:600;white-space:nowrap;cursor:pointer;transition:background-color .16s ease,color .16s ease; }
+body.platform-rework .opportunity-card-action:hover { background:var(--bw-primary-light);color:var(--bw-primary); }
+body.platform-rework .opportunity-card-action:active { translate:0 1px; }
+.opportunity-empty { padding:32px 24px;background:var(--bw-surface);border-radius:16px; }
+.opportunity-empty[hidden] { display:none; }
+.opportunity-empty h2 { margin:0 0 8px;font-size:20px; }
+.opportunity-empty p { max-width:60ch;margin:0;line-height:1.6;color:var(--bw-text-secondary);font-size:14px; }
+.student-gallery .opportunity-details > h3 { margin:0 0 8px;font-size:24px!important;line-height:1.3;letter-spacing:-.02em; }
+.student-gallery .opportunity-details .gallery-detail-company { font-size:14px; }
+.student-gallery .opportunity-details .gallery-facts { grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px; }
+.student-gallery .opportunity-details .gallery-facts > div { padding:12px 0;border-bottom:1px solid var(--bw-border); }
+.student-gallery .opportunity-details .gallery-facts dt { font-size:12px; }
+.student-gallery .opportunity-details .gallery-facts dd { margin-top:4px;font-size:14px;font-weight:600; }
+.student-gallery .opportunity-details .studio-fit-compact { margin:16px 0 0; }
+.student-gallery .opportunity-details .studio-fit-compact a { display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:8px;background:var(--bw-bg-alt);color:var(--bw-primary);font-size:13px;font-weight:600;text-decoration:none; }
+@media(min-width:1600px) { .opportunity-listings .role-catalog-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }.opportunity-listings .role-catalog-card footer { align-items:center; } }
+@media(max-width:900px) { .opportunity-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }.opportunity-filter--search { grid-column:1/-1; } }
+@media(max-width:680px) {
+  .student-gallery .opportunities-intro { margin-bottom:20px; }
+  .student-gallery .opportunities-intro p { font-size:14px; }
+  .opportunity-filters { grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px;border-radius:14px; }
+  .opportunity-filter--search { grid-column:1/-1; }
+  .opportunity-listings .role-catalog-grid { grid-template-columns:minmax(0,1fr);gap:12px; }
+  body.platform-rework .opportunity-listings .role-catalog-card { min-height:0;padding:22px;border-radius:14px; }
+  .opportunity-card-heading { display:block;margin-bottom:14px; }
+  .opportunity-card-status { display:inline-block;margin-top:10px; }
+  .opportunity-listings .role-catalog-card footer { align-items:stretch;flex-direction:column;gap:16px; }
+  body.platform-rework .opportunity-card-action { width:100%;height:44px;min-height:44px; }
+  .opportunity-results { margin-bottom:8px; }
+}
+@media(max-width:360px) { .opportunity-filters { gap:10px 8px;padding:14px; }.opportunity-filter :is(input,select) { padding-inline:10px;font-size:12px!important; }.opportunity-search-control > input { padding-inline-start:40px; } }
+@media(prefers-reduced-motion:reduce) { .opportunity-filter :is(input,select),body.platform-rework .opportunity-card-action { transition:none; }.opportunity-card-action:active { translate:none; } }
+@media(prefers-contrast:more) { .opportunity-filters,.opportunity-listings .role-catalog-card,.opportunity-empty { background:var(--bw-surface); }.opportunity-card-status { outline:1px solid currentColor; } }
+
+/* Optional flip-card view: the list remains the default, while the original tactile deck is one action away. */
+.opportunity-result-actions { display:flex;align-items:center;gap:10px; }
+.opportunity-view-toggle { display:inline-flex;gap:6px;padding:4px;border-radius:10px;background:var(--bw-bg-alt); }
+body.platform-rework .opportunity-view-toggle button { display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:var(--bw-text-secondary);font-size:12px!important;font-weight:600; }
+body.platform-rework .opportunity-view-toggle button:hover { color:var(--bw-text); }
+body.platform-rework .opportunity-view-toggle button[aria-pressed=true] { background:var(--bw-surface);color:var(--bw-primary);box-shadow:0 1px 3px rgb(7 20 42 / .12); }
+body.platform-rework .opportunity-view-toggle button:last-child { background:color-mix(in srgb,var(--bw-primary) 10%,var(--bw-surface));color:var(--bw-primary); }
+body.platform-rework .opportunity-view-toggle button:last-child:hover { background:color-mix(in srgb,var(--bw-primary) 16%,var(--bw-surface));color:var(--bw-primary); }
+body.platform-rework .opportunity-view-toggle button:last-child[aria-pressed=true] { background:var(--bw-primary)!important;color:#fff!important;box-shadow:none; }
+body.platform-rework .opportunity-view-toggle button i { font-size:14px;line-height:1; }
+.opportunity-flip-view { margin:0;padding:18px 0 12px;border:0;border-radius:16px;background:var(--bw-surface); }
+.opportunity-flip-view[hidden] { display:none; }
+.opportunity-flip-view .gallery-heading { padding-inline:24px; }
+.opportunity-flip-view .gallery-stage { height:390px;cursor:default; }
+.opportunity-flip-view .gallery-card { top:22px;width:280px;height:350px;transition:transform .32s cubic-bezier(.2,0,0,1),opacity .2s ease; }
+.opportunity-flip-view .gallery-card-inner { transition:transform .38s cubic-bezier(.2,0,0,1); }
+.opportunity-flip-view .gallery-art { height:72px;margin-block:8px 10px; }
+.opportunity-flip-view .gallery-card-front,.opportunity-flip-view .gallery-card-back { border-radius:16px; }
+.opportunity-flip-view .gallery-card-front :is(.gallery-family,.gallery-location) { color:#e8efff!important; }
+.opportunity-flip-view .gallery-card-back { padding:18px 20px; }
+.opportunity-flip-view .gallery-card-back ol { margin-top:9px; }
+.opportunity-flip-view .gallery-card-back li { padding:3px 0; }
+.gallery-card-application { margin-inline-start:auto;padding:3px 6px;border-radius:5px;background:#ffffff24;font-size:9px;font-weight:700;white-space:nowrap; }
+.opportunity-flip-controls { display:flex;align-items:center;justify-content:center;gap:12px;padding:0 20px; }
+.opportunity-flip-navigation { display:flex;align-items:center;gap:8px; }
+body.platform-rework .opportunity-flip-controls button { min-height:42px;padding:0 14px;border:0;border-radius:9px;background:var(--bw-bg-alt);color:var(--bw-text);font-size:12px!important;font-weight:600; }
+body.platform-rework .opportunity-flip-navigation button:first-child,body.platform-rework .opportunity-flip-navigation button:last-child { width:42px;padding:0;font-size:18px!important; }
+body.platform-rework .opportunity-flip-controls button:hover { background:var(--bw-primary-light);color:var(--bw-primary); }
+body.platform-rework .opportunity-flip-controls .is-primary { background:var(--bw-primary);color:#fff; }
+body.platform-rework .opportunity-flip-controls .is-primary:hover { background:var(--bw-primary-dark,var(--bw-primary));color:#fff; }
+.opportunity-flip-view .gallery-hint { margin:12px 16px 4px; }
+@media(max-width:680px) {
+  .opportunity-results { align-items:flex-start;flex-wrap:wrap; }
+  .opportunity-result-actions { width:100%;justify-content:space-between; }
+  .opportunity-result-actions .opportunity-clear[hidden] + .opportunity-view-toggle { margin-inline-start:auto; }
+  body.platform-rework .opportunity-view-toggle button { min-height:44px; }
+  .opportunity-flip-view .gallery-heading { padding-inline:18px; }
+  .opportunity-flip-view .gallery-stage { height:370px; }
+  .opportunity-flip-view .gallery-card { top:20px;width:min(280px,calc(100% - 48px));height:340px; }
+  .opportunity-flip-view .gallery-card-front,.opportunity-flip-view .gallery-card-back { padding:20px; }
+  .opportunity-flip-controls { align-items:stretch;flex-direction:column;padding-inline:16px; }
+  .opportunity-flip-navigation { justify-content:center; }
+  body.platform-rework .opportunity-flip-controls > .is-primary { width:100%; }
+}
+@media(max-width:360px) {
+  body.platform-rework .opportunity-view-toggle button { padding-inline:10px; }
+  .opportunity-flip-view .gallery-stage { height:350px; }
+  .opportunity-flip-view .gallery-card { width:min(250px,calc(100% - 36px));height:326px; }
+  .opportunity-flip-view .gallery-art { height:58px; }
+  .opportunity-flip-view .gallery-card-back { padding:16px 18px; }
+  .opportunity-flip-view .gallery-card-back li { font-size:10px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .opportunity-flip-view .gallery-card,.opportunity-flip-view .gallery-card-inner { transition:none; }
+}
+@media(prefers-contrast:more) {
+  .opportunity-view-toggle { outline:1px solid var(--bw-text); }
+  .opportunity-flip-view .gallery-card-back { border-color:var(--bw-text); }
+}
+
+/* Full HD laptop and desktop: use the available canvas without stretching the reading width. */
+@media(min-width:1750px) and (min-height:900px) {
+  .opportunity-listings .role-catalog-grid { grid-template-columns:repeat(4,minmax(0,1fr));gap:18px; }
+  body.platform-rework .opportunity-listings .role-catalog-card { min-height:310px;padding:26px; }
+  .opportunity-listings .role-catalog-card footer { gap:12px;flex-wrap:nowrap; }
+  .opportunity-listings .role-catalog-card .studio-skills { flex:1 1 auto; }
+  .opportunity-flip-view { width:100%;max-width:1400px;margin-inline:auto;padding-block:20px 14px; }
+  .opportunity-flip-view .gallery-heading { padding-inline:30px; }
+  .opportunity-flip-view .gallery-stage { height:470px; }
+  .opportunity-flip-view .gallery-card { top:24px;width:340px;height:410px; }
+  .opportunity-flip-view .gallery-card-front,.opportunity-flip-view .gallery-card-back { padding:26px; }
+  .opportunity-flip-view .gallery-art { height:102px;margin-block:12px 14px; }
+  .opportunity-flip-view .gallery-card-back { padding:24px 26px; }
+  .opportunity-flip-view .gallery-card-back ol { margin-top:14px; }
+  .opportunity-flip-view .gallery-card-back li { padding:5px 0;font-size:12px; }
+  body.platform-rework .opportunity-flip-controls button { min-height:48px;padding-inline:18px;font-size:13px!important; }
+  body.platform-rework .opportunity-flip-navigation button:first-child,body.platform-rework .opportunity-flip-navigation button:last-child { width:48px; }
+}

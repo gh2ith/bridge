@@ -727,9 +727,8 @@
       if (resetAlert) resetAlert.classList.remove('d-none');
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<i class="bi bi-check-circle me-1"></i> Verification Dispatched';
+        submitBtn.innerHTML = '<i class="bi bi-check-circle me-1"></i> Support details shown';
       }
-      setTimeout(closeForgotModal, 1800);
     });
   }
   // DARK / LIGHT THEME CONTROLLER

@@ -79,3 +79,11 @@
   #page-company-profile.platform-rework .company-profile-identity { position: static; flex-direction: row; gap: 20px; padding: 24px; }
   #page-company-profile.platform-rework .bw-portal-layout > .bw-card-panel,#page-company-profile.platform-rework .account-security { padding: 24px; grid-column: auto; }
 }
+
+#page-company-profile.platform-rework .company-profile-identity [aria-hidden="true"] { margin-inline-end: 4px; }
+#page-company-profile.platform-rework .company-profile-identity span { overflow-wrap: anywhere; }
+@media(max-width:480px) {
+  #page-company-profile.platform-rework #companyProfileForm [data-style="s21"] { align-items: stretch; }
+  #page-company-profile.platform-rework #companyProfileForm [data-style="s21"] > :is(a,button) { width: 100%; justify-content: center; }
+  #page-company-profile.platform-rework .company-profile-preview-note { margin-bottom: 4px; }
+}

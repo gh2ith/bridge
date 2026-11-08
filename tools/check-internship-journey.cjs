@@ -3,13 +3,34 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),vm=requir
 function fixture(){
   let viewer='company:company-1',fail=false;
   const students=[{id:'one',name:'Student One',studentId:'100',college:'college-1',company:'company-1',supervisor:'Dr. Ahmad S.',stage:'Placed'}];
-  const state={histories:[{id:'p1',student:'one',company:'company-1',status:'Active',start:'2026-09-01',role:'Developer'}],plans:{one:Array.from({length:8},()=>({status:'verified',actualHours:15,tasks:[]}))},evaluations:{one:{company:'company-1',date:'2026-10-30',scores:[4,4,4,4,4,4,4,4]}}};
+  const state={histories:[{id:'p1',student:'one',company:'company-1',status:'Active',start:'2026-09-01',role:'Developer'}],plans:{one:Array.from({length:8},()=>({status:'verified',hours:15,actualHours:15,tasks:[]}))},evaluations:{one:{company:'company-1',date:'2026-10-30',scores:[4,4,4,4,4,4,4,4]}}};
   const C={state,identity:()=>viewer,student:id=>students.find(s=>s.id===id),hours:id=>state.plans[id].filter(w=>w.status==='verified').reduce((n,w)=>n+w.actualHours,0),org:id=>id,commit:()=>!fail};
   const context=vm.createContext({window:{BridgewayCycle:C,BridgewayPartners:{students},BridgewayWeeklyTasks:{taskStatus:t=>t.status}},document:{addEventListener(){},getElementById(){return null;}},crypto:{randomUUID},structuredClone,Date,Intl,Map,URL});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../shared/js/training-hours.js'),'utf8'),context);context.window.BridgewayTrainingHours.configure(state,{students});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../shared/js/internship-journey.js'),'utf8'),context);
   return {C,state,students,api:context.window.BridgewayJourney,as:v=>viewer=v,fail:()=>fail=true};
 }
 const criteria=()=>['Learning','Engagement','Readiness'].map(name=>({name,result:'Meets requirements'}));
+test('completed training still permits the academic and college handoff until certification',()=>{
+  const h=fixture();h.state.histories[0].status='Completed';h.state.histories[0].end='2026-10-04';
+  h.as('supervisor:ahmad');assert.equal(h.api.canAssessAcademic('one'),true);assert.equal(h.api.academicStatus('one'),'Ready for academic assessment');
+  h.api.sendAcademic('one',criteria(),'Training finished; academic requirements reviewed.');
+  assert.equal(h.api.academicStatus('one'),'Academic assessment forwarded');assert.equal(h.state.evaluations.one.scores[0],4);
+  h.as('admin:college-1');const record=h.api.approve('one',true);assert.equal(record.end,'2026-10-04');assert.equal(h.state.histories[0].end,'2026-10-04');
+  h.as('supervisor:ahmad');assert.equal(h.api.canAssessAcademic('one'),false);assert.equal(h.api.academicStatus('one'),'Certificate issued');assert.throws(()=>h.api.sendAcademic('one',criteria(),'Cannot edit a certified record'));
+});
+test('assessment readiness and submission use the same assignment, evaluation and placement gates',()=>{
+  for(const block of ['left','unassigned','wrong supervisor','company','certificate']){
+    const h=fixture();h.as('supervisor:ahmad');
+    if(block==='left')h.state.histories[0].status='Left';
+    if(block==='unassigned')h.students[0].supervisor=null;
+    if(block==='wrong supervisor')h.as('supervisor:other');
+    if(block==='company')delete h.state.evaluations.one;
+    if(block==='certificate')h.state.certificates.one={placement:'p1'};
+    assert.equal(h.api.canAssessAcademic('one'),false,block);assert.notEqual(h.api.academicStatus('one'),'Ready for academic assessment',block);
+    assert.throws(()=>h.api.sendAcademic('one',criteria(),'Not eligible'),block);
+  }
+});
 test('company → assigned supervisor → college admin gates completion and certificate',()=>{
   const h=fixture();assert.throws(()=>h.api.approve('one',true));assert.throws(()=>h.api.sendAcademic('one',criteria(),'Assessment'));
   h.as('supervisor:ahmad');h.api.sendAcademic('one',criteria(),'All academic requirements met');

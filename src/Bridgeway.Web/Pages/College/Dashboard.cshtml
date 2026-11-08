@@ -1,0 +1,679 @@
+@page "/College/Dashboard"
+@model Bridgeway.Web.Pages.College.DashboardModel
+@{ Layout = "_Layout"; }
+@section Head {
+<script src="/shared/js/local-workspace.js?v=local-1"></script><script src="/shared/js/portal-theme-init.js"></script>
+  
+  
+  <meta name="description" content="Bridgeway Executive Administration — Centralized academic internship governance across Orange Coding Academy, Al-Balqa Applied University, and Crown Prince Foundation.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.11.3/font/bootstrap-icons.min.css">
+
+  <link rel="stylesheet" href="/shared/css/base.css?v=night-2">
+  <link rel="stylesheet" href="/shared/css/portal.css?v=night-2">
+
+  <link rel="stylesheet" href="/shared/css/navigation.css?v=3">
+  <link rel="stylesheet" href="/shared/css/portal-enhancements.css?v=layout-2">
+
+  <link rel="stylesheet" href="/shared/css/interactions.css?v=portal-clean-2">
+  <link rel="stylesheet" href="/page-assets/admin-dashboard/admin-dashboard.css?v=walkthrough-5">
+  <link rel="stylesheet" href="/shared/css/portal-motion.css?v=reference-motion-16">
+<link rel="stylesheet" href="/shared/css/portal-ux.css?v=sidebar-tables-66">
+<link rel="stylesheet" href="/shared/css/ticket-button.css"><link rel="stylesheet" href="/shared/css/bridgeway-kinetic.css?v=ticket-curl-27"><script src="/shared/js/bridgeway-kinetic.js?v=college-program-2"></script><link rel="stylesheet" href="/shared/css/workspace-cycle.css?v=college-program-2">  <link rel="stylesheet" href="/shared/css/typography.css?v=project-type-89">
+<link rel="stylesheet" href="/shared/css/internship-journey.css?v=college-program-2">
+<link rel="stylesheet" href="/shared/css/portal-usability.css?v=row-actions-5">
+  <link rel="stylesheet" href="/shared/css/dashboard-overview.css?v=10">
+  <link rel="stylesheet" href="/shared/css/interface-craft.css?v=metric-alignment-2">
+}
+<svg class="sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <g id="mascot-art" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M20 62 C20 2 100 2 100 62" fill="none" stroke="#5b6b8c" stroke-width="6"/>
+        <path d="M20 62 C20 2 100 2 100 62" fill="none" stroke="#9aaccf" stroke-width="1.6" transform="translate(0 -1.4)"/>
+        <path d="M103 82 C103 96 88 98 78 96" fill="none" stroke="#4b5a78" stroke-width="3.4"/>
+        <rect x="67" y="92" width="13" height="8" rx="4" fill="#4b5a78" stroke="#16335d" stroke-width="2"/>
+        <rect x="9" y="54" width="17" height="30" rx="8" fill="#7587ab" stroke="#16335d" stroke-width="2.4"/>
+        <rect x="9" y="54" width="7" height="30" rx="3.5" fill="#4b5a78"/>
+        <rect x="94" y="54" width="17" height="30" rx="8" fill="#7587ab" stroke="#16335d" stroke-width="2.4"/>
+        <rect x="104" y="54" width="7" height="30" rx="3.5" fill="#4b5a78"/>
+        <path d="M31 50 L60 61 L89 50 V70 C89 84 31 84 31 70 Z" fill="#2f6be0" stroke="#16335d" stroke-width="2.4"/>
+        <path d="M60 62 L88 51.5 V70 C88 80 74 83 60 83 Z" fill="#1f4fb8"/>
+        <path d="M10 40 L60 58 L110 40 V45 L60 63 L10 45 Z" fill="#c4d1ea" stroke="#16335d" stroke-width="2.4"/>
+        <path d="M10 40 L60 22 L110 40 L60 58 Z" fill="#ffffff" stroke="#16335d" stroke-width="2.4"/>
+        <path d="M12 40 L60 23.5 L60 56.5 Z" fill="#e9eff9"/>
+        <path d="M60 40 Q76 46 92 41" fill="none" stroke="#f5a623" stroke-width="2.4"/>
+        <circle cx="60" cy="40" r="3.4" fill="#f5a623" stroke="#16335d" stroke-width="1.6"/>
+        <path d="M92 41 V57" fill="none" stroke="#f5a623" stroke-width="2.4"/>
+        <path d="M88.5 56 H95.5 L97 69 H87 Z" fill="#f5a623" stroke="#16335d" stroke-width="2"/>
+      </g>
+    </defs>
+  </svg>
+
+  <div class="bw-company-layout"><partial name="Sidebars/_admin_dashboard" model="Model" /><main class="bw-company-content bw-main-content"><header class="company-topbar"><div class="company-breadcrumb">Workspace <span>/</span> <strong id="portalRoleLabel">College Admin</strong></div><div class="company-account-wrap"><button type="button" class="company-account" id="portalAccountToggle" aria-expanded="false" aria-controls="portalAccountDropdown" aria-label="Account options"><span class="company-monogram" id="portalInitials">BA</span><span id="portalAccountName">Al-Balqa Applied University</span><i class="bi bi-chevron-down" aria-hidden="true"></i></button><nav class="company-account-dropdown" id="portalAccountDropdown" aria-label="Account options" hidden><a href="/Account/Settings?role=admin" data-portal-profile>Account profile</a><a href="/Account/Login" class="company-account-logout">Logout</a></nav></div></header>
+
+    <section class="bw-page-header">
+      <div data-style="s1">
+        <div>
+          <span class="bw-eyebrow">College workspace · Al-Balqa Applied University</span>
+          <h1 class="bw-title">College overview</h1>
+          <p class="bw-subtitle">Manage your college’s students, supervisors, internships, and placements.</p>
+        </div>
+        <div data-style="s2">
+          <button type="button" class="bw-btn-block bw-btn-outline" data-style="s3" data-open-modal="addSupervisorModal">
+            <i class="bi bi-person-plus me-1"></i> Add supervisor
+          </button>
+          <button type="button" class="bw-btn-block bw-btn-primary" data-style="s3" data-open-modal="registerStudentModal">
+            <i class="bi bi-person-badge me-1"></i> Add student
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="bw-kpi-grid" data-dashboard-overview data-style="s4" data-presentation="grid grid-template-columns">
+      <div class="bw-kpi-card" data-onclick="querySelector--1" data-style="s5">
+        <div class="bw-kpi-icon icon--blue">
+          <i class="bi bi-people-fill"></i>
+        </div>
+        <div class="bw-kpi-info">
+          <div class="bw-kpi-value">8</div>
+          <div class="bw-kpi-label">Total Users</div>
+          <div class="bw-kpi-desc">College account directory</div>
+        </div>
+      </div>
+
+      <div class="bw-kpi-card" data-onclick="querySelector--2" data-style="s5">
+        <div class="bw-kpi-icon icon--indigo">
+          <i class="bi bi-mortarboard-fill"></i>
+        </div>
+        <div class="bw-kpi-info">
+          <div class="bw-kpi-value" id="kpiTotalStudents">5</div>
+          <div class="bw-kpi-label">Students</div>
+          <div class="bw-kpi-desc">Undergraduate Trainees</div>
+        </div>
+      </div>
+
+      <div class="bw-kpi-card" data-onclick="querySelector--3" data-style="s5">
+        <div class="bw-kpi-icon icon--amber">
+          <i class="bi bi-buildings-fill"></i>
+        </div>
+        <div class="bw-kpi-info">
+          <div class="bw-kpi-value">4</div>
+          <div class="bw-kpi-label">Companies</div>
+          <div class="bw-kpi-desc">Host Partner Firms</div>
+        </div>
+      </div>
+
+      <div class="bw-kpi-card" data-onclick="querySelector--4" data-style="s5">
+        <div class="bw-kpi-icon icon--green">
+          <i class="bi bi-person-video3"></i>
+        </div>
+        <div class="bw-kpi-info">
+          <div class="bw-kpi-value">4</div>
+          <div class="bw-kpi-label">Supervisors</div>
+          <div class="bw-kpi-desc">Faculty Advisors</div>
+        </div>
+      </div>
+
+      <div class="bw-kpi-card" data-onclick="querySelector--5" data-style="s5">
+        <div class="bw-kpi-icon icon--blue">
+          <i class="bi bi-briefcase-fill"></i>
+        </div>
+        <div class="bw-kpi-info">
+          <div class="bw-kpi-value">6</div>
+          <div class="bw-kpi-label">Internship Posts</div>
+          <div class="bw-kpi-desc">Active Opportunities</div>
+        </div>
+      </div>
+
+      <div class="bw-kpi-card" data-onclick="querySelector--6" data-style="s5">
+        <div class="bw-kpi-icon icon--green">
+          <i class="bi bi-patch-check-fill"></i>
+        </div>
+        <div class="bw-kpi-info">
+          <div class="bw-kpi-value">3</div>
+          <div class="bw-kpi-label">Active internships</div>
+          <div class="bw-kpi-desc">Active Placed Interns</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="bw-tab-panel is-active" id="tab-overview">
+      <div data-style="s6" data-presentation="grid grid-template-columns">
+
+        <section class="bw-card-panel"><div class="bw-card-panel-header"><h2 class="bw-card-panel-title">Your college workspace</h2></div><p class="portal-muted">Manage the academic side of each internship.</p><div class="portal-action-list"><button type="button" data-onclick="switchTab-tab-students-7"><span>Students</span><small>Registration and academic records</small><i class="bi bi-arrow-right"></i></button><button type="button" data-onclick="switchTab-tab-supervisors-8"><span>Supervisors</span><small>Faculty assignments and oversight</small><i class="bi bi-arrow-right"></i></button><button type="button" data-onclick="switchTab-tab-approved-9"><span>Student internships</span><small>Accepted internships for your college</small><i class="bi bi-arrow-right"></i></button></div></section>
+
+        <div>
+
+          <div class="bw-card-panel">
+            <div class="bw-card-panel-header">
+              <div class="bw-card-panel-title">
+                <i class="bi bi-bar-chart-fill text-primary"></i>
+                <span>Department placement rates</span>
+              </div>
+            </div>
+
+            <div data-style="s7">
+              <div>
+                <div data-style="s8" data-presentation="font-weight font-weight-700">
+                  <span>Software Engineering</span>
+                  <span>100% Placed</span>
+                </div>
+                <div class="bw-progress-track"><div class="bw-progress-fill" data-style="s9"></div></div>
+              </div>
+
+              <div>
+                <div data-style="s8" data-presentation="font-weight font-weight-700">
+                  <span>Cybersecurity</span>
+                  <span>0% Placed</span>
+                </div>
+                <div class="bw-progress-track"><div class="bw-progress-fill" data-style="s10"></div></div>
+              </div>
+
+              <div>
+                <div data-style="s8" data-presentation="font-weight font-weight-700">
+                  <span>Data Science & AI</span>
+                  <span>No students</span>
+                </div>
+                <div class="bw-progress-track"><div class="bw-progress-fill" data-style="s10"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bw-card-panel" data-style="s11">
+            <div data-style="s12">
+              <i class="bi bi-shield-check text-primary" data-style="s13"></i>
+              <div data-style="s14" data-presentation="font-weight font-weight-800">
+                Training completion requirements
+              </div>
+            </div>
+            <p data-style="s15">
+              Completion requires eight verified weekly reports, 120 verified hours, completed tasks, both evaluations, and college confirmation.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bw-tab-panel" id="tab-users">
+      <div class="bw-card-panel">
+        <div class="bw-card-panel-header">
+          <div class="bw-card-panel-title">
+            <i class="bi bi-people-fill text-primary"></i>
+            <span>College Users Directory</span>
+          </div>
+          <span class="bw-badge bw-badge-blue">4 College Accounts</span>
+        </div>
+        <div class="bw-table-responsive">
+          <table class="bw-table">
+            <thead>
+              <tr>
+                <th>User ID</th>
+                <th>Email Address</th>
+                <th>Role</th>
+                <th>College / Faculty</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+<tr><td>#1</td><td><strong>admin@@bau.edu.jo</strong></td><td>College Admin</td><td>Faculty of IT</td><td>Your account</td></tr>
+<tr><td>#5</td><td><strong>dr.ahmad@@bau.edu.jo</strong></td><td>Supervisor</td><td>Faculty of IT</td><td>College managed</td></tr>
+<tr><td>#6</td><td><strong>student@@bau.edu.jo</strong></td><td>Student</td><td>Faculty of IT</td><td>College managed</td></tr>
+<tr><td>#7</td><td><strong>sarah.ahmad@@bau.edu.jo</strong></td><td>Student</td><td>Faculty of IT</td><td>College managed</td></tr>
+</tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="bw-tab-panel" id="tab-students">
+      <div class="bw-card-panel">
+        <div class="bw-card-panel-header">
+          <div class="bw-card-panel-title">
+            <i class="bi bi-mortarboard-fill text-primary"></i>
+            <span>Registered students</span>
+          </div>
+          <button type="button" class="bw-tag-btn" data-open-modal="registerStudentModal">
+            <i class="bi bi-plus-lg me-1"></i> Add student
+          </button>
+        </div>
+        <div class="bw-table-responsive">
+          <table class="bw-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Department</th>
+                <th>GPA</th>
+                <th>College</th>
+                <th>Assigned Supervisor</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminStudentsTableBody">
+              <tr>
+                <td>
+                  <div data-style="s16" data-presentation="font-weight font-weight-700">Alice Johnson</div>
+                  <div data-style="s17">student1@@uni.edu</div>
+                </td>
+                <td>Software Engineering</td>
+                <td>3.50</td>
+                <td>College of IT</td>
+                <td>
+                  <div data-style="s18">
+                    <select class="bw-select" data-style="s19" data-onchange="showPortalToast--10">
+                      <option selected>Dr. John Smith</option>
+                      <option>Dr. Ahmad S.</option>
+                      <option>Dr. Rania K.</option>
+                    </select>
+                    <button type="button" class="bw-tag-btn text-danger" data-onclick="openUnassignModal--11">
+                      <i class="bi bi-person-dash"></i>
+                    </button>
+                  </div>
+                </td>
+                <td>
+                  <button type="button" class="bw-tag-btn text-danger" data-onclick="openDeleteModal-Student-12">
+                    <i class="bi bi-trash"></i> Delete
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div data-style="s16" data-presentation="font-weight font-weight-700">Ghaith Amourah</div>
+                  <div data-style="s17">student@@bau.edu.jo</div>
+                </td>
+                <td>Software Engineering</td>
+                <td>3.75</td>
+                <td>Faculty of IT</td>
+                <td>
+                  <div data-style="s18">
+                    <select class="bw-select" data-style="s19" data-onchange="showPortalToast--10">
+                      <option selected>Dr. Ahmad S.</option>
+                      <option>Dr. John Smith</option>
+                      <option>Dr. Rania K.</option>
+                    </select>
+                    <button type="button" class="bw-tag-btn text-danger" data-onclick="openUnassignModal--13">
+                      <i class="bi bi-person-dash"></i>
+                    </button>
+                  </div>
+                </td>
+                <td>
+                  <button type="button" class="bw-tag-btn text-danger" data-onclick="openDeleteModal-Student-14">
+                    <i class="bi bi-trash"></i> Delete
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div data-style="s16" data-presentation="font-weight font-weight-700">Sarah Ahmad</div>
+                  <div data-style="s17">sarah.ahmad@@bau.edu.jo</div>
+                </td>
+                <td>Software Engineering</td>
+                <td>3.88</td>
+                <td>Faculty of IT</td>
+                <td>
+                  <div data-style="s18">
+                    <select class="bw-select" data-style="s19">
+                      <option selected>Dr. Ahmad S.</option>
+                      <option>Dr. John Smith</option>
+                    </select>
+                    <button type="button" class="bw-tag-btn text-danger" data-onclick="openUnassignModal--15">
+                      <i class="bi bi-person-dash"></i>
+                    </button>
+                  </div>
+                </td>
+                <td>
+                  <button type="button" class="bw-tag-btn text-danger" data-onclick="openDeleteModal-Student-16">
+                    <i class="bi bi-trash"></i> Delete
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="bw-tab-panel" id="tab-companies">
+      <div class="bw-card-panel">
+        <div class="bw-card-panel-header">
+          <div class="bw-card-panel-title">
+            <i class="bi bi-buildings-fill text-primary"></i>
+            <span>Registered Host Companies</span>
+          </div>
+          <span class="bw-badge bw-badge-blue">4 Partner Firms</span>
+        </div>
+        <div class="bw-table-responsive">
+          <table class="bw-table">
+            <thead>
+              <tr>
+                <th>Company Name</th>
+                <th>Contact Email</th>
+                <th>Location</th>
+                <th>Internship Posts</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Tech Corp Inc.</strong></td>
+                <td>hr@@techcorp.com</td>
+                <td><i class="bi bi-geo-alt me-1"></i>Amman</td>
+                <td><span class="bw-badge bw-badge-blue">2 Posts</span></td>
+                <td>
+                  <span class="portal-muted">Platform managed</span>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Nexus Cloud Systems</strong></td>
+                <td>talent@@nexuscloud.jo</td>
+                <td><i class="bi bi-geo-alt me-1"></i>Amman</td>
+                <td><span class="bw-badge bw-badge-blue">1 Post</span></td>
+                <td>
+                  <span class="portal-muted">Platform managed</span>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Aspire Cloud Services</strong></td>
+                <td>careers@@aspirecloud.io</td>
+                <td><i class="bi bi-geo-alt me-1"></i>Amman</td>
+                <td><span class="bw-badge bw-badge-blue">3 Posts</span></td>
+                <td>
+                  <span class="portal-muted">Platform managed</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="bw-tab-panel" id="tab-supervisors">
+      <div class="bw-card-panel college-directory">
+        <div class="bw-card-panel-header">
+          <div><h2 class="bw-card-panel-title">Faculty directory</h2><p class="college-directory-description">Your college’s supervisors and their student assignments.</p></div>
+          <button type="button" class="bw-tag-btn" data-open-modal="addSupervisorModal">
+            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Add supervisor
+          </button>
+        </div>
+        <div class="bw-table-responsive">
+          <table class="bw-table">
+            <thead>
+              <tr>
+                <th>Supervisor</th>
+                <th>Department</th>
+                <th>Faculty</th>
+                <th>Assigned students</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <div data-style="s16" data-presentation="font-weight font-weight-700">Dr. John Smith</div>
+                  <div data-style="s17">dr.smith@@uni.edu</div>
+                </td>
+                <td>Computer Science</td>
+                <td>College of IT</td>
+                <td><span class="bw-badge bw-badge-blue">14 Students</span></td>
+                <td>
+                  <button type="button" class="bw-tag-btn text-danger" data-onclick="openDeleteModal-Supervisor-17">
+                    <i class="bi bi-trash"></i> Delete
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div data-style="s16" data-presentation="font-weight font-weight-700">Dr. Ahmad S.</div>
+                  <div data-style="s17">dr.ahmad@@bau.edu.jo</div>
+                </td>
+                <td>Software Engineering</td>
+                <td>Faculty of IT</td>
+                <td><span class="bw-badge bw-badge-blue">2 Students</span></td>
+                <td>
+                  <button type="button" class="bw-tag-btn text-danger" data-onclick="openDeleteModal-Supervisor-18">
+                    <i class="bi bi-trash"></i> Delete
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="bw-tab-panel" id="tab-posts">
+      <div class="bw-card-panel">
+        <div class="bw-card-panel-header">
+          <div class="bw-card-panel-title">
+            <i class="bi bi-briefcase-fill text-primary"></i>
+            <span>Partner-company listings</span>
+          </div>
+          <span class="bw-badge bw-badge-blue">College availability</span>
+        </div>
+        <p class="portal-muted">Listing details are read-only. Pause a listing for your college’s students only; other colleges and existing training are unaffected.</p>
+        <div class="bw-table-responsive">
+          <table class="bw-table">
+            <thead>
+              <tr>
+                <th>Post ID</th>
+                <th>Job Title</th>
+                <th>Company</th>
+                <th>Capacity</th>
+                <th>Applications</th>
+                <th>Deadline</th>
+                <th>Availability for your college</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>#1</td>
+                <td><strong>Software Engineering Intern</strong></td>
+                <td>Tech Corp Inc.</td>
+                <td>3 Seats</td>
+                <td>2 Applied</td>
+                <td>Nov 30, 2026</td>
+                <td><span class="bw-badge bw-badge-success" data-college-listing-status>Available</span></td>
+                <td>
+                  <button type="button" class="bw-tag-btn" data-college-listing-toggle aria-label="Pause Software Engineering Intern for your college">Pause</button>
+                </td>
+              </tr>
+              <tr>
+                <td>#2</td>
+                <td><strong>Frontend React Developer Intern</strong></td>
+                <td>Tech Corp Inc.</td>
+                <td>5 Seats</td>
+                <td>1 Applied</td>
+                <td>Dec 10, 2026</td>
+                <td><span class="bw-badge bw-badge-success" data-college-listing-status>Available</span></td>
+                <td>
+                  <button type="button" class="bw-tag-btn" data-college-listing-toggle aria-label="Pause Frontend React Developer Intern for your college">Pause</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="bw-tab-panel" id="tab-approved">
+      <div class="bw-card-panel">
+        <div class="bw-card-panel-header">
+          <div class="bw-card-panel-title">
+            <i class="bi bi-check-circle-fill text-success"></i>
+            <span>Student internships</span>
+          </div>
+          <span class="bw-badge bw-badge-success">Student-selected internships</span>
+        </div>
+        <div class="bw-table-responsive">
+          <table class="bw-table">
+            <thead>
+              <tr>
+                <th>App ID</th>
+                <th>Student</th>
+                <th>Company</th>
+                <th>Position</th>
+                <th>Assigned Supervisor</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>#101</td>
+                <td><strong>Alice Johnson</strong></td>
+                <td>Tech Corp Inc.</td>
+                <td>Full-Stack .NET Developer</td>
+                <td>Dr. John Smith</td>
+                <td><span class="bw-badge bw-badge-success">Approved</span></td>
+                <td>
+                  <button type="button" class="bw-tag-btn text-danger" data-onclick="openTerminateModal--21">
+                    <i class="bi bi-x-octagon-fill me-1"></i> Terminate
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td>#102</td>
+                <td><strong>Ghaith Amourah</strong></td>
+                <td>Nexus Cloud Systems</td>
+                <td>Software Engineering Intern</td>
+                <td>Dr. Ahmad S.</td>
+                <td><span class="bw-badge bw-badge-success">Approved</span></td>
+                <td>
+                  <button type="button" class="bw-tag-btn text-danger" data-onclick="openTerminateModal--22">
+                    <i class="bi bi-x-octagon-fill me-1"></i> Terminate
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main></div>
+
+  <!-- Account creation/editing uses the shared administrator-managed editor. -->
+
+  <div class="bw-modal-backdrop" id="deleteModal">
+    <div class="bw-modal-dialog">
+      <div class="bw-modal-header">
+        <div class="bw-modal-title">
+          <i class="bi bi-exclamation-triangle-fill text-danger"></i>
+          <span>Delete record</span>
+        </div>
+        <button type="button" class="bw-modal-close" data-close-modal="deleteModal">&times;</button>
+      </div>
+      <div class="bw-modal-body">
+        <p data-style="s21">
+          Delete <strong id="deleteEntityLabel">this record</strong>?
+        </p>
+        <div data-style="s22">
+          <i class="bi bi-info-circle-fill me-1"></i>
+          Existing placements and training history remain intact.
+        </div>
+      </div>
+      <div class="bw-modal-footer">
+        <button type="button" class="bw-btn-block bw-btn-outline" data-style="s3" data-close-modal="deleteModal">Cancel</button>
+        <button type="button" id="confirmDeleteBtn" class="bw-btn-block" data-style="s23">
+          <i class="bi bi-trash me-1"></i> Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bw-modal-backdrop" id="terminateModal">
+    <div class="bw-modal-dialog">
+      <div class="bw-modal-header">
+        <div class="bw-modal-title">
+          <i class="bi bi-x-octagon-fill text-danger"></i>
+          <span>Terminate Internship Placement</span>
+        </div>
+        <button type="button" class="bw-modal-close" data-close-modal="terminateModal">&times;</button>
+      </div>
+      <div class="bw-modal-body">
+        <p data-style="s21">
+          Terminate placement for <strong id="terminateStudentName">Alice Johnson</strong> in role <strong id="terminatePositionName">Full-Stack .NET Developer</strong>?
+        </p>
+        <div data-style="s24">
+          <i class="bi bi-exclamation-circle-fill me-1"></i>
+          This ends the placement in this workspace. Reports and evaluations remain available.
+        </div>
+      </div>
+      <div class="bw-modal-footer">
+        <button type="button" class="bw-btn-block bw-btn-outline" data-style="s3" data-close-modal="terminateModal">Cancel</button>
+        <button type="button" id="confirmTerminateBtn" class="bw-btn-block" data-style="s23">
+          <i class="bi bi-x-octagon me-1"></i> Terminate Placement
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bw-modal-backdrop" id="unassignModal">
+    <div class="bw-modal-dialog">
+      <div class="bw-modal-header">
+        <div class="bw-modal-title">
+          <i class="bi bi-person-dash-fill text-warning"></i>
+          <span>Unassign Faculty Supervisor</span>
+        </div>
+        <button type="button" class="bw-modal-close" data-close-modal="unassignModal">&times;</button>
+      </div>
+      <div class="bw-modal-body">
+        <p data-style="s21">
+          Unassign supervisor <strong id="unassignSupervisorName">Dr. Ahmad S.</strong> from student <strong id="unassignStudentName">Sarah Ahmad</strong>?
+        </p>
+        <p data-style="s25">
+          The student will remain registered with no supervisor assigned until a new faculty advisor is selected.
+        </p>
+      </div>
+      <div class="bw-modal-footer">
+        <button type="button" class="bw-btn-block bw-btn-outline" data-style="s3" data-close-modal="unassignModal">Cancel</button>
+        <button type="button" id="confirmUnassignBtn" class="bw-btn-block bw-btn-primary" data-style="s3">
+          Confirm Unassign
+        </button>
+      </div>
+    </div>
+  </div>
+
+@section Scripts {
+<script src="/shared/js/partner-placement-counts.js?v=1"></script>
+<script src="/shared/js/portal.js?v=company-partnership-pause-20"></script>
+
+  <script src="/shared/js/navigation.js?v=profile-nav-2"></script>
+  <script src="/page-assets/admin-dashboard/admin-dashboard.js?v=local-1"></script>
+  <script src="/shared/js/portal-navigation.js?v=compact-tools-2"></script><script src="/shared/js/account-security.js?v=1"></script><script src="/shared/js/enhancements.js?v=attendance-2"></script>
+
+  <script src="/shared/js/interactions.js?v=local-1"></script>
+  <script src="/shared/js/portal-motion.js?v=reference-motion-16"></script>
+  <script src="/shared/js/portal-ux.js?v=offer-choice-5"></script>
+<script src="/shared/js/report-visibility.js?v=local-1"></script><script src="/shared/js/workbook-download.js?v=local-1"></script><script src="/shared/js/training-hours.js?v=partnership-pause-3"></script><script src="/shared/js/workspace-cycle.js?v=partnership-pause-3"></script><script src="/shared/js/partnership-review.js?v=local-1"></script><link rel="stylesheet" href="/shared/css/managed-account-editor.css?v=5"><script src="/shared/js/managed-account-editor.js?v=row-actions-2"></script><script src="/shared/js/sidebar-activity.js?v=offer-choice-2"></script>
+<link rel="stylesheet" href="/shared/css/weekly-tasks.css?v=task-chevron-12"><script src="/shared/js/weekly-tasks.js?v=week-locked-14"></script><script src="/shared/js/progress-relations.js?v=college-program-2"></script>
+<script src="/shared/js/internship-journey.js?v=college-program-2"></script>
+<script src="/shared/vendor/xlsx.full.min.js"></script><script src="/shared/js/student-import.js?v=local-1"></script>
+<script src="/shared/js/portal-usability.js?v=row-actions-3"></script>
+<script src="/shared/js/dashboard-overview.js?v=3"></script>
+<link rel="stylesheet" href="/shared/css/portal-layout.css?v=tickets-only-2">
+<link rel="stylesheet" href="/shared/css/portal-polish.css?v=semantic-intent-4">
+<link rel="stylesheet" href="/shared/css/dashboard-insights.css?v=college-program-2">
+<script src="/shared/js/dashboard-insights.js?v=college-program-2"></script>
+<link rel="stylesheet" href="/page-assets/admin-dashboard/placements.css?v=college-program-2">
+<script src="/page-assets/admin-dashboard/placements.js?v=college-program-2"></script>
+  <link rel="stylesheet" href="/shared/css/internal-platform.css?v=tickets-restored-1">
+  <script src="/shared/js/internal-platform.js?v=tickets-all-5"></script>
+  <link rel="stylesheet" href="/shared/css/progress-monitor.css?v=relations-2">
+  <link rel="stylesheet" href="/shared/css/college-overview.css?v=header-spacing-4">
+  <script src="/shared/js/college-overview.js?v=context-actions-2"></script>
+  <link rel="stylesheet" href="/shared/css/workspace-tools.css?v=context-actions-3">
+<link rel="stylesheet" href="/shared/css/product-system.css?v=listing-alignment-9">
+  <script src="/shared/js/workspace-tools.js?v=shared-header-7"></script>
+  <script src="/shared/js/product-system.js?v=row-actions-4"></script>
+<link rel="stylesheet" href="/shared/css/responsive.css?v=8">
+<link rel="stylesheet" href="/shared/css/workspace-header.css?v=ticket-spacing-7">
+<link rel="stylesheet" href="/shared/css/attendance.css?v=attendance-2">
+<script src="/shared/vendor/attendance/qrcode.js"></script>
+<script src="/shared/vendor/attendance/jsQR.js"></script>
+<script src="/shared/js/attendance-model.js?v=attendance-2"></script>
+<script src="/shared/js/attendance.js?v=attendance-2"></script>
+}

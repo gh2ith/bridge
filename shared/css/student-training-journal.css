@@ -90,4 +90,10 @@
 }
 @media(prefers-reduced-motion:reduce){ .journal-station { transition:none; }.journal-station:active,.journal-header > button:active { transform:none; } }
 
+
+/* A long training plan uses readable stations in a horizontal week rail. */
+.learning-journal .journal-stations { display:flex;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x proximity; }
+.learning-journal .journal-station { flex:0 0 140px;scroll-snap-align:start; }
+.journal-journey > header select { max-width:min(320px,100%);min-height:44px;padding:8px 12px;border:1px solid var(--bw-border);border-radius:8px;background:var(--bw-surface);color:var(--bw-text);font:inherit; }
+@media(max-width:600px) { .journal-journey > header { flex-wrap:wrap;gap:12px; }.journal-journey > header select { width:100%; } }
 .journal-announcement { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0; }

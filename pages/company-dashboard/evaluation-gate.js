@@ -1,4 +1,4 @@
-/* Final ratings open only after all eight reports and 120 hours are verified. */
+/* Final ratings open only after all scheduled reports and allocated hours are verified. */
 (()=>{
   'use strict';
   document.addEventListener('DOMContentLoaded',()=>queueMicrotask(()=>{
@@ -9,8 +9,8 @@
     lock.setAttribute('aria-label','Evaluation availability');lock.setAttribute('role','status');root.append(lock);
     function sync(){
       const id=picker.value,plan=C.state.plans[id]||[],ready=H.evaluationReady(plan),verified=plan.filter(w=>w.status==='verified').length;
-      [...picker.options].forEach(option=>{option.dataset.status=`${(C.state.plans[option.value]||[]).filter(w=>w.status==='verified').length} of 8 weeks verified`;});
-      document.querySelectorAll('#companyEvaluationStudents .company-student-button').forEach(button=>{const student=window.BridgewayPartners.students.find(s=>s.name===button.querySelector('strong')?.textContent),line=[...button.querySelectorAll('span')].at(-1);if(student&&line)line.textContent=`${(C.state.plans[student.id]||[]).filter(w=>w.status==='verified').length} of 8 weeks verified`;});
+      [...picker.options].forEach(option=>{option.dataset.status=`${(C.state.plans[option.value]||[]).filter(w=>w.status==='verified').length} of ${(C.state.plans[option.value]||[]).length} weeks verified`;});
+      document.querySelectorAll('#companyEvaluationStudents .company-student-button').forEach(button=>{const student=window.BridgewayPartners.students.find(s=>s.name===button.querySelector('strong')?.textContent),line=[...button.querySelectorAll('span')].at(-1);if(student&&line)line.textContent=`${(C.state.plans[student.id]||[]).filter(w=>w.status==='verified').length} of ${(C.state.plans[student.id]||[]).length} weeks verified`;});
       root.classList.toggle('is-evaluation-locked',!ready);lock.hidden=ready||!id;
       if(!id)return;
       [...root.children].filter(n=>n!==lock&&!n.matches('.assessment-header,.bw-detail-toolbar')).forEach(n=>{n.inert=!ready;});
@@ -22,8 +22,8 @@
       previousId=id;previousReady=ready;
       if(ready)return;
       const icon=E('i',null,'bi bi-lock');icon.setAttribute('aria-hidden','true');
-      const progress=E('progress');progress.max=8;progress.value=verified;progress.setAttribute('aria-label',`${verified} of 8 weekly reports verified`);
-      lock.replaceChildren(icon,E('h3','Evaluation opens after week 8'),E('p',`Complete all eight weeks of training and have every report approved by the academic supervisor before rating ${C.student(id)?.name||'this student'}.`),A(E('div',null,'evaluation-lock-progress'),E('strong',`${verified} of 8 weeks verified`),E('span',`${C.hours(id)} / 120 hours`),progress),E('small','The evaluation form will unlock when both requirements are met.'));
+      const progress=E('progress');progress.max=plan.length;progress.value=verified;progress.setAttribute('aria-label',`${verified} of ${plan.length} weekly reports verified`);
+      lock.replaceChildren(icon,E('h3','Evaluation opens after training verification'),E('p',`Complete all ${plan.length} scheduled weeks of training and have every report approved by the academic supervisor before rating ${C.student(id)?.name||'this student'}.`),A(E('div',null,'evaluation-lock-progress'),E('strong',`${verified} of ${plan.length} weeks verified`),E('span',`${C.hours(id)} / ${H.target(id)} hours`),progress),E('small','The evaluation form will unlock when both requirements are met.'));
     }
     const original=window.selectInternForRubric;
     window.selectInternForRubric=function(...args){const result=original.apply(this,args);if(result?.then)return result.then(value=>{sync();return value;});sync();return result;};

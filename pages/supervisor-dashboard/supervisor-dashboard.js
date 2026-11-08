@@ -45,17 +45,17 @@ document.addEventListener('DOMContentLoaded', () => {
       const plan = C.state.plans[student.id] || [];
       const verified = plan.filter(week => week.status === 'verified').length;
       const hours = C.hours(student.id);
-      const complete = verified === 8 && hours >= 120;
+      const complete = plan.length>0 && verified === plan.length && hours >= window.BridgewayTrainingHours.target(student.id);
       const pending = plan.filter(week => week.status === 'submitted').length;
       const revision = plan.some(week => week.status === 'revision');
       const cell = row.cells[3], track = cell.querySelector('.bw-progress-track');
       cell.classList.add('roster-training-progress');
       cell.dataset.progressState = complete ? 'verified' : 'in-progress';
-      cell.querySelector('.roster-progress-label').textContent = verified+' of 8 weeks verified';
-      cell.querySelector('.roster-hours').textContent = hours+' / 120 hours verified';
-      cell.querySelector('.bw-progress-fill').style.width = verified / 8 * 100 + '%';
+      cell.querySelector('.roster-progress-label').textContent = verified+' of '+plan.length+' weeks verified';
+      cell.querySelector('.roster-hours').textContent = hours+' / '+window.BridgewayTrainingHours.target(student.id)+' hours verified';
+      cell.querySelector('.bw-progress-fill').style.width = verified / (plan.length||1) * 100 + '%';
       track.setAttribute('role','progressbar');track.setAttribute('aria-label',student.name+': verified weeks');
-      track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','8');track.setAttribute('aria-valuenow',String(verified));
+      track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax',String(plan.length));track.setAttribute('aria-valuenow',String(verified));
       const badge = row.cells[4].querySelector('.bw-badge');
       badge.textContent = pending ? pending+' to review' : revision ? 'Revision requested' : complete ? 'All weeks verified' : plan.length ? 'Training in progress' : 'No training plan';
       badge.className = 'bw-badge '+(pending || revision ? 'bw-badge-warning' : complete ? 'bw-badge-success' : 'bw-badge-blue');
@@ -107,13 +107,14 @@ document.addEventListener('DOMContentLoaded',()=>{
       ['Training dates',current?`${current.start||'Not recorded'} — ${current.end||'Ongoing'}`:null]
     ].forEach(([label,value])=>{const pair=make('div');pair.append(make('dt',label),make('dd',value||'Not provided'));facts.append(pair);});body.append(facts);
     const summary=make('section',null,'supervisor-details-progress');
-    summary.append(make('strong',`${C.hours(s.id)} / 120 h verified`),make('span',`${plan.filter(w=>w.status==='verified').length} of 8 weeks verified`));
-    const bar=make('progress');bar.max=120;bar.value=C.hours(s.id);bar.setAttribute('aria-label',`${C.hours(s.id)} of 120 hours verified`);summary.append(bar);
+    summary.append(make('strong',`${C.hours(s.id)} / ${window.BridgewayTrainingHours.target(s.id)} h verified`),make('span',`${plan.filter(w=>w.status==='verified').length} of ${plan.length} weeks verified`));
+    const bar=make('progress');bar.max=window.BridgewayTrainingHours.target(s.id);bar.value=C.hours(s.id);bar.setAttribute('aria-label',`${C.hours(s.id)} of ${bar.max} hours verified`);summary.append(bar);
     const pending=plan.filter(w=>w.status==='submitted').length;
     summary.append(make('p',`${pending?pending+' '+(pending===1?'report awaiting':'reports awaiting')+' review':'No reports awaiting review'} · Company evaluation ${C.state.evaluations[s.id]?'submitted':'not submitted'}`));body.append(summary);
     const actions=make('div',null,'cycle-actions'),reports=make('button','Weekly reports','cycle-button is-primary');reports.type='button';actions.append(reports);body.append(actions);
     const modal=C.dialog('Student details',body);modal.classList.add('supervisor-student-dialog');
     reports.addEventListener('click',()=>{modal.close();window.switchTab('tab-reports');window.reviewStudentReport(s.name);});
+    if(window.BridgewaySupervisorMeetings?.request)actions.append(C.B('Request Zoom meeting',()=>{modal.close();window.BridgewaySupervisorMeetings.request(s.id);}));
   },true);
 });
 
@@ -185,16 +186,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const timeline=document.getElementById('curriculumTimelineGrid');
     timeline.setAttribute('role','list');timeline.setAttribute('aria-label','Weekly training status');
     timeline.replaceChildren();
-    for(let week=1;week<=8;week++) {
-      const verified=week<student.weeks || student.weeks===8 || (week===student.weeks && reviewStates.get(student.id)==='verified');
-      const review=week===student.weeks && !verified;
-      const revision=review && reviewStates.get(student.id)==='revision';
+    const plan=window.BridgewayCycle.state.plans[student.id]||[];for(let week=1;week<=plan.length;week++) {
+      const allocation=plan[week-1],verified=allocation.status==='verified';
+      const review=allocation.status==='submitted';
+      const revision=allocation.status==='revision';
       const item=document.createElement('div');item.className=`report-week ${verified?'is-verified':review?'is-review':'is-upcoming'}`;
       item.setAttribute('role','listitem');
-      item.setAttribute('aria-label',`Week ${week}: ${verified?'Verified, 15 hours':revision?'Revision requested, 15 hours':review?'In review, 15 hours':'Upcoming'}`);
+      item.setAttribute('aria-label',`Week ${week}: ${verified?`Verified, ${allocation.hours} hours`:revision?`Revision requested, ${allocation.hours} hours`:review?`In review, ${allocation.hours} hours`:'Upcoming'}`);
       const title=document.createElement('strong');title.textContent=week;title.setAttribute('aria-hidden','true');
       const state=document.createElement('span');state.textContent=verified?'Verified':revision?'Revision':review?'In review':'Upcoming';state.setAttribute('aria-hidden','true');
-      const hours=document.createElement('small');hours.textContent=verified||review?'15 h':'—';hours.setAttribute('aria-hidden','true');
+      const hours=document.createElement('small');hours.textContent=allocation.hours+' h';hours.setAttribute('aria-hidden','true');
       item.append(title,state,hours);timeline.append(item);
     }
   }

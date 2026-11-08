@@ -157,6 +157,7 @@ body.platform-rework .bw-sidebar-rail .bw-masar-sidebar,
 body.platform-rework > .bw-company-layout > .bw-masar-sidebar {
   background: var(--product-surface);
   border-color: var(--product-line);
+  border-bottom: 3px solid var(--product-action);
   box-shadow: none;
 }
 body.platform-rework .bw-masar-item,
@@ -176,6 +177,263 @@ body.platform-rework .bw-masar-item[aria-current="page"] {
 }
 body.platform-rework .bw-masar-divider { background: var(--product-line); }
 body.platform-rework .portal-role-label { color: var(--product-text-muted); letter-spacing: 0; text-transform: none; }
+
+/* Platform moderation and student oversight */
+body#page-platform-admin .publication-review-desk,
+body#page-platform-admin .platform-student-register {
+  overflow: hidden;
+}
+body#page-platform-admin .publication-review-desk .publication-mobile-heading { display: none; }
+body#page-platform-admin .publication-review-desk .publication-filters {
+  gap: 28px;
+  padding-inline: 24px;
+  background: var(--product-surface);
+}
+body#page-platform-admin .publication-review-desk .publication-filters .cycle-button {
+  min-height: 52px !important;
+  padding: 14px 0 12px !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--product-text-soft) !important;
+}
+body#page-platform-admin .publication-review-desk .publication-filters .cycle-button[aria-pressed="true"] {
+  border-bottom-color: var(--product-action) !important;
+  color: var(--product-action) !important;
+}
+body#page-platform-admin .publication-review-desk .publication-filter-count {
+  min-width: 20px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--product-surface-subtle);
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+body#page-platform-admin .publication-review-desk .publication-toolbar {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(190px, 240px);
+  align-items: end;
+  gap: 12px;
+  padding: 20px 24px;
+  margin: 0;
+  background: var(--product-surface);
+}
+body#page-platform-admin .publication-review-desk .publication-search input {
+  padding-inline-start: 40px !important;
+}
+body#page-platform-admin .publication-review-desk .publication-table th { padding: 13px 20px; }
+body#page-platform-admin .publication-review-desk .publication-table td { padding: 18px 20px; }
+body#page-platform-admin .publication-review-desk .publication-table tbody tr:hover { background: var(--product-surface-subtle); }
+body#page-platform-admin .publication-review-desk .publication-table .cycle-status::before,
+body#page-platform-admin .publication-review-desk .publication-detail-heading > .cycle-status::before { display: none; }
+body#page-platform-admin .publication-review-desk .publication-row-actions > .cycle-button {
+  min-height: 40px !important;
+  padding: 8px 14px !important;
+}
+body#page-platform-admin .publication-review-desk .publication-menu > summary {
+  width: 40px;
+  height: 40px;
+  border-color: var(--product-line-strong);
+}
+body#page-platform-admin .publication-review-desk .publication-table-footer {
+  min-height: 52px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--product-line);
+  background: var(--product-surface-subtle);
+}
+body#page-platform-admin .publication-review-desk .publication-pagination {
+  padding: 12px 20px;
+  border-top: 1px solid var(--product-line);
+}
+body#page-platform-admin .platform-student-register {
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body#page-platform-admin .platform-student-register > .cycle-heading { display: none; }
+body#page-platform-admin .platform-student-register .register-toolbar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(220px, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
+  margin: 0;
+  padding: 24px 24px 16px;
+  border-radius: var(--product-radius) var(--product-radius) 0 0;
+  background: var(--product-surface);
+}
+body#page-platform-admin .platform-student-register .register-toolbar > .cycle-field {
+  min-width: 0;
+  width: auto;
+  flex: none;
+}
+body#page-platform-admin .platform-student-register .cycle-export-button {
+  white-space: nowrap;
+}
+body#page-platform-admin .platform-student-register .register-export-note {
+  margin: 0;
+  padding: 0 24px 16px;
+  background: var(--product-surface);
+  font-size: 12px;
+}
+body#page-platform-admin .platform-student-register .cycle-metrics {
+  margin: 0;
+  padding: 20px 24px;
+  border-top: 1px solid var(--product-line);
+  border-bottom: 0;
+  border-radius: 0 0 var(--product-radius) var(--product-radius);
+  background: var(--product-surface);
+}
+body#page-platform-admin .platform-student-register .cycle-metrics > div + div {
+  padding-inline-start: 24px;
+  border-inline-start: 1px solid var(--product-line);
+}
+body#page-platform-admin .platform-student-register .cycle-register {
+  grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
+  gap: 20px;
+  min-height: 540px;
+  margin-top: 24px;
+}
+body#page-platform-admin .platform-student-register .cycle-register-directory {
+  min-width: 0;
+  padding: 24px 16px 18px;
+  border: 0;
+  border-radius: var(--product-radius);
+  background: var(--product-surface);
+}
+body#page-platform-admin .platform-student-register .cycle-register-directory-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 8px 18px;
+}
+body#page-platform-admin .platform-student-register .cycle-register-directory-heading h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+body#page-platform-admin .platform-student-register .cycle-register-directory-heading p {
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+body#page-platform-admin .platform-student-register .cycle-register-count {
+  padding-top: 4px;
+  color: var(--product-text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+body#page-platform-admin .platform-student-register .register-directory-search {
+  display: grid;
+  gap: 8px;
+  width: auto;
+  margin: 0 8px 14px;
+}
+body#page-platform-admin .platform-student-register .register-directory-search input {
+  min-height: 46px;
+}
+body#page-platform-admin .platform-student-register .cycle-register-list {
+  max-height: 620px;
+  display: grid;
+  gap: 8px;
+  padding: 0 8px;
+  border: 0;
+  overflow-y: auto;
+}
+body#page-platform-admin .platform-student-register .register-pagination {
+  padding: 14px 8px 0;
+}
+body#page-platform-admin .platform-student-register .cycle-register-list .cycle-ticket {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 82px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--product-line);
+  border-radius: var(--product-radius-sm);
+  background: var(--product-surface);
+  text-align: start;
+}
+body#page-platform-admin .platform-student-register .cycle-register-list .cycle-ticket:hover {
+  background: var(--product-surface-subtle);
+}
+body#page-platform-admin .platform-student-register .cycle-register-list .cycle-ticket[aria-pressed="true"] {
+  border-color: var(--product-action);
+  background: var(--product-action-soft);
+  color: var(--product-text);
+}
+body#page-platform-admin .platform-student-register .cycle-register-identity {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+body#page-platform-admin .platform-student-register .cycle-register-identity strong {
+  overflow: hidden;
+  color: var(--product-text);
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body#page-platform-admin .platform-student-register .cycle-register-identity small {
+  overflow: hidden;
+  color: var(--product-text-soft);
+  font-size: 12px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body#page-platform-admin .platform-student-register .cycle-register-empty {
+  padding: 24px 12px;
+}
+body#page-platform-admin .platform-student-register .cycle-record-detail {
+  min-width: 0;
+  min-height: 540px;
+  padding: 28px;
+  border-radius: var(--product-radius);
+  background: var(--product-surface);
+}
+body#page-platform-admin .platform-student-register .record-placement {
+  border: 0;
+  border-radius: var(--product-radius);
+  background: var(--product-surface-subtle);
+}
+body#page-platform-admin .platform-student-register .record-actions {
+  background: color-mix(in srgb, var(--product-surface) 68%, var(--product-surface-subtle));
+}
+
+@media (max-width: 980px) {
+  body#page-platform-admin .platform-student-register .register-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body#page-platform-admin .platform-student-register .cycle-export-button { width: fit-content; }
+  body#page-platform-admin .platform-student-register .cycle-register { grid-template-columns: minmax(0, 1fr); }
+  body#page-platform-admin .platform-student-register .cycle-register-directory { border: 0; }
+  body#page-platform-admin .platform-student-register .cycle-register-directory-heading { padding-inline-end: 0; }
+  body#page-platform-admin .platform-student-register .cycle-register-list { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: none; padding: 0 8px 20px; }
+  body#page-platform-admin .platform-student-register .cycle-register-list .cycle-ticket { border: 1px solid var(--product-line); border-radius: var(--product-radius-sm); }
+  body#page-platform-admin .platform-student-register .cycle-record-detail { min-height: 0; padding: 24px; }
+}
+
+@media (max-width: 660px) {
+  body#page-platform-admin .publication-review-desk .publication-mobile-heading { display: flex; margin: 0; padding: 20px 16px 8px; }
+  body#page-platform-admin .publication-review-desk .publication-mobile-heading h2 { font-size: 20px !important; }
+  body#page-platform-admin .publication-review-desk .publication-filters { gap: 18px; padding-inline: 16px; overflow-x: auto; flex-wrap: nowrap; }
+  body#page-platform-admin .publication-review-desk .publication-filters .cycle-button { flex: 0 0 auto; }
+  body#page-platform-admin .publication-review-desk .publication-toolbar { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  body#page-platform-admin .publication-review-desk .publication-table-footer { align-items: flex-start; flex-direction: column; }
+  body#page-platform-admin .platform-student-register .register-toolbar { grid-template-columns: minmax(0, 1fr); }
+  body#page-platform-admin .platform-student-register .cycle-export-button { width: 100%; justify-content: center; }
+  body#page-platform-admin .platform-student-register .cycle-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 0; }
+  body#page-platform-admin .platform-student-register .cycle-metrics > div + div { padding-inline-start: 0; border-inline-start: 0; }
+  body#page-platform-admin .platform-student-register .cycle-metrics > div:nth-child(even) { padding-inline-start: 16px; border-inline-start: 1px solid var(--product-line); }
+  body#page-platform-admin .platform-student-register .cycle-register-list { grid-template-columns: minmax(0, 1fr); }
+  body#page-platform-admin .platform-student-register .register-pagination { padding-inline-end: 0; }
+}
 
 /* Page openings */
 body.platform-rework :is(.bw-page-header, .company-page-heading, .supervisor-page-heading, .profile-page-heading, .ie-page-heading, .journal-header) {
@@ -331,8 +589,18 @@ body.platform-rework :is(.bw-badge-warning, .bw-badge-amber, .cycle-status.is-wa
 body.platform-rework :is(.bw-badge-danger, .status-danger, [data-semantic-tone="danger"]) { color: var(--product-danger); background: var(--product-danger-soft); }
 body.platform-rework :is(.bw-badge-blue, .status-info, [data-semantic-tone="info"]) { color: var(--product-info); background: var(--product-info-soft); }
 body.platform-rework :is(.bw-status-dot, .status-dot, .badge-dot, .pill-dot) { display: none !important; }
+body.platform-rework :is(.cycle-status, .platform-status, .publication-status, .listing-status)::before { display: none !important; }
 
 /* Data tables and directory lists */
+body.platform-rework .placements-table-wrap { max-width: 100%; min-width: 0; }
+body.platform-rework .placements-table { table-layout: auto; min-width: 1120px; }
+body.platform-rework .placements-table th { width: auto; }
+body.platform-rework .placements-table :is(th,td):last-child { width: 190px; min-width: 190px; padding-inline: 16px; box-sizing: border-box; }
+body.platform-rework .placements-table td:last-child > button {
+  display: inline-flex; justify-content: center; align-items: center;
+  width: 100%; min-width: 0; max-width: 100%; min-height: 44px !important;
+  padding: 10px 12px !important; font-size: 13px !important; white-space: nowrap; box-sizing: border-box;
+}
 body.platform-rework :is(.bw-table-container, .publication-table-wrap, .platform-table-wrap, .placements-table-wrap) {
   border: 0;
   border-radius: 0;
@@ -397,6 +665,39 @@ body.platform-rework :is(.evaluation-student-button, .cycle-student-button, .dir
 .product-pagination__button:disabled { color: var(--product-text-muted); background: var(--product-surface-subtle); cursor: not-allowed; opacity: .7; }
 
 /* Dashboard overview boards */
+/* Directory cards grow with wrapped company names instead of leaking into the next row. */
+/* Use the company navigation typography for the supervisor shell as well. */
+body#page-supervisor-dashboard .bw-masar-sidebar { font: 400 14px/1.6 var(--bw-font-body); }
+body#page-supervisor-dashboard .bw-masar-link { font: 600 13px/1.6 var(--bw-font-body); }
+body#page-supervisor-dashboard .bw-masar-nav > .bw-masar-item { text-align: start; }
+body.platform-rework .bw-student-picker :is(.company-student-button,.evaluation-student-button) {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 100px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+body.platform-rework .bw-student-picker :is(.company-student-button,.evaluation-student-button) :is(span,small) { white-space: normal; overflow-wrap: anywhere; }
+
+body.platform-rework .role-catalog { padding: 28px; border-radius: 16px; background: var(--product-surface); }
+body.platform-rework .role-catalog-grid { gap: 20px; }
+body.platform-rework .role-catalog-card { padding: 26px; background: var(--product-surface-subtle); border: 0; border-radius: 12px; gap: 6px; }
+body.platform-rework .role-catalog-card h3 button {
+  display: block; min-height: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+  background: transparent !important; box-shadow: none !important; font-size: 21px !important; line-height: 1.4; color: var(--product-text) !important;
+}
+body.platform-rework .role-catalog-card .role-catalog-company { color: var(--product-action); margin-bottom: 12px; }
+body.platform-rework .role-catalog-card .role-catalog-description { font-size: 13px; line-height: 1.7; color: var(--product-text-soft); margin: 4px 0 16px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+body.platform-rework .role-catalog-card .role-catalog-meta { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--product-text-soft); margin-bottom: 14px; }
+body.platform-rework .role-catalog-card i { margin-inline-end: 6px; }
+.profile-section-tabs { display: flex; gap: 24px; margin-bottom: 28px; border-bottom: 1px solid var(--bw-border); }
+.profile-section-tabs button { min-height: 48px; padding: 12px 4px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--bw-text-secondary); font: inherit; cursor: pointer; }
+.profile-section-tabs button[aria-selected="true"] { color: var(--bw-primary); border-bottom-color: var(--bw-primary); }
+.profile-section-tabs i, .student-profile-studio label > i { margin-inline-end: 8px; color: var(--bw-primary); }
+.profile-skills-panel[hidden], #studentProfileForm[hidden] { display: none !important; }
+.profile-skills-panel .journey-skills { border: 0; margin: 0; padding: 0; }
+@media(max-width:600px) { body.platform-rework .role-catalog { padding: 20px; } body.platform-rework .role-catalog-card { padding: 22px; } }
+
 body.platform-rework :is(.ws-board, .ws-student-board) {
   gap: clamp(18px, 2vw, 28px);
   margin-bottom: clamp(28px, 4vw, 48px);
@@ -415,6 +716,40 @@ body.platform-rework .ws-board .ws-primary {
 }
 [data-theme="dark"] body.platform-rework .ws-board .ws-primary { background: #204d82 !important; }
 body.platform-rework .ws-board .ws-primary:hover { background: #143863 !important; transform: none; }
+body.platform-rework .ws-board .ws-primary::after {
+  inset-inline-end: 52px;
+  opacity: .14;
+}
+body.platform-rework .ws-board .ws-primary > .ws-caption {
+  position: relative;
+  z-index: 1;
+  min-height: 40px;
+}
+body.platform-rework .ws-board .ws-primary > .ws-caption > i {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fff !important;
+  font-size: 18px;
+  box-shadow: none;
+  transition: transform 140ms ease-out;
+}
+body#page-platform-admin.platform-rework .platform-metrics .ws-primary > .ws-caption > i {
+  width: auto !important;
+  height: auto !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+body.platform-rework .ws-board .ws-primary:hover > .ws-caption > i { background: transparent; transform: translate(2px, -2px); }
+body.platform-rework .ws-board .ws-primary:focus-visible { outline: 3px solid #8fc4ff; outline-offset: 3px; }
 body.platform-rework .ws-board .ws-row { min-height: 52px; padding: 10px 8px; }
 body.platform-rework .ws-board .ws-row:hover { background: var(--product-surface-subtle); }
 
@@ -527,6 +862,7 @@ body.platform-rework .company-publications > .cycle-publications {
 }
 body.platform-rework .company-publications .company-post-card {
   min-height: 100%;
+  margin-block: 0;
   padding: 20px;
   border: 1px solid var(--product-line);
   border-radius: var(--product-radius);

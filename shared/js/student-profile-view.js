@@ -19,11 +19,12 @@
       await loading;
       if(!panel.classList.contains('is-active'))return;
       document.querySelector('.studio-account-menu .studio-profile')?.setAttribute('aria-current','page');
+      document.querySelector('.bw-masar-bottom a[href*="student-profile"]')?.setAttribute('aria-current','page');
       if(focusCV)panel.querySelector('#student-cv')?.scrollIntoView({block:'center'});
       else window.scrollTo({top:0,behavior:'instant'});
     };
     const route=()=>{if(location.hash==='#tab-profile'||location.hash==='#tab-profile-cv')window.BridgewayOpenStudentProfile(location.hash==='#tab-profile-cv');};
     window.addEventListener('hashchange',route);window.addEventListener('popstate',route);route();
-    new MutationObserver(()=>{if(!panel.classList.contains('is-active'))document.querySelector('.studio-account-menu .studio-profile')?.removeAttribute('aria-current');}).observe(panel,{attributes:true,attributeFilter:['class']});
+    new MutationObserver(()=>{if(!panel.classList.contains('is-active')){document.querySelector('.studio-account-menu .studio-profile')?.removeAttribute('aria-current');document.querySelector('.bw-masar-bottom a[href*="student-profile"]')?.removeAttribute('aria-current');}}).observe(panel,{attributes:true,attributeFilter:['class']});
   });
 })();

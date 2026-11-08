@@ -66,7 +66,7 @@
     const studentList=E('ul',null,'relation-students');
     students.rows.forEach(record=>{
       const button=B('',()=>{const content=E('div');C.training(content,record.student.id,document.body.dataset.portalRole);C.dialog(record.student.name+' · Training',content);});button.className='relation-student';button.setAttribute('aria-label','View training for '+record.student.name+', student ID '+record.student.studentId);
-      button.append(E('strong',record.student.name),E('span','ID '+record.student.studentId),E('small',record.hours+' / 120 h verified'));
+      button.append(E('strong',record.student.name),E('span','ID '+record.student.studentId),E('small',record.hours+' / '+window.BridgewayTrainingHours.target(record.student.id)+' h verified'));
       studentList.append(A(E('li'),button));
     });studentLane.append(studentList);
     pager(studentLane,'Related student pages',students.page,students.pages,step=>update({studentPage:students.page+step},'students',''));

@@ -9,7 +9,7 @@
     const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
     const top=node('header',null,'studio-top');top.setAttribute('aria-label','Student workspace header');
     const nav=node('nav',null,'studio-navigation bw-masar-nav');nav.setAttribute('aria-label','Student workspace');
-    [['tab-opportunities','Explore','bi-layers'],['tab-applications','Applications','bi-send'],['tab-progress','My training','bi-signpost-split'],['tab-courses','Courses','bi-journal-bookmark']].forEach(([id,label,icon])=>{
+    [['tab-opportunities','Opportunities','bi-briefcase'],['tab-applications','Applications','bi-send'],['tab-progress','My training','bi-signpost-split'],['tab-courses','Courses','bi-journal-bookmark']].forEach(([id,label,icon])=>{
       const item=node('button',null,'cycle-button bw-masar-item');item.append(node('span',label));item.dataset.studioTab=id;item.dataset.tab=id;
       const glyph=node('i',null,`bi ${icon}`);glyph.setAttribute('aria-hidden','true');item.prepend(glyph);
       item.type='button';item.addEventListener('click',()=>openSection(id));
@@ -20,7 +20,7 @@
       }
       if(id===active)item.setAttribute('aria-current','page');nav.append(item);
     });
-    const support=node('button',null,'cycle-button studio-support');support.append(node('span','My Tickets'));support.dataset.studioTab='tab-tickets';support.dataset.tab='tab-tickets';support.classList.add('bw-masar-item');
+    const support=node('button',null,'cycle-button studio-support');support.append(node('span','Support'));support.dataset.studioTab='tab-tickets';support.dataset.tab='tab-tickets';support.classList.add('bw-masar-item');
     support.type='button';support.addEventListener('click',()=>openSection('tab-tickets'));
     const theme=node('button',null,'cycle-button studio-appearance');theme.type='button';theme.addEventListener('click',()=>document.getElementById('bwThemeToggle')?.click());
     const profile=node('a',null,'studio-profile');profile.href=window.BridgewayStudent.url('../student-dashboard/student-dashboard.html#tab-profile');
@@ -48,9 +48,14 @@
     nav.querySelectorAll('[data-tab]').forEach(item=>{
       item.title=item.textContent.trim();
       item.classList.remove('cycle-button');
-      const sync=()=>item.classList.toggle('is-active',item.getAttribute('aria-current')==='page');
-      sync();new MutationObserver(sync).observe(item,{attributes:true,attributeFilter:['aria-current']});
     });
+    // Attendance and meetings join this navigation after the student shell is built.
+    // Keep every item's visual state aligned with its current-page marker.
+    const syncNavigation=()=>nav.querySelectorAll('[data-tab]').forEach(item=>{
+      item.classList.toggle('is-active',item.getAttribute('aria-current')==='page');
+    });
+    syncNavigation();
+    new MutationObserver(syncNavigation).observe(nav,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-current']});
     top.append(node('span','Your workspace','student-top-caption'),actions);main.prepend(top);
     window.BridgewayPortalNavigation(sidebar,document.getElementById('bwSidebarToggle'),main);
     return sidebar;

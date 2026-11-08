@@ -250,7 +250,7 @@
 /* Short status/action labels stay intact in both table and stacked records. */
 #page-supervisor-dashboard #portalMain #supervisedStudentsTable :is(.bw-badge,.bw-btn-mini) { white-space:nowrap;overflow-wrap:normal;flex-shrink:0; }
 #supervisedStudentsTable :is(.bw-btn-mini,.bw-record-name):focus-visible { outline:2px solid var(--bw-primary);outline-offset:3px; }
-@media(max-width:1300px) {
+@media(max-width:1080px) {
   #supervisedStudentsTable thead { display:none; }
   #supervisedStudentsTable tbody { display:block; }
   #supervisedStudentsTable tbody tr { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding:22px 0;border-bottom:1px solid var(--bw-border); }

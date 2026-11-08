@@ -223,3 +223,31 @@
 [data-theme="dark"] #page-login .modal-header,[data-theme="dark"] #page-login .modal-footer { border-color:var(--lb-border); }
 [data-theme="dark"] #page-login ::selection { background:#315888;color:#fff; }
 
+/* Bridgeway sign-in alignment: restrained, readable, and consistent with the product workspace. */
+#page-login .login-page { --lb-font-head:'Inter',system-ui,-apple-system,sans-serif;--lb-font-body:'Inter',system-ui,-apple-system,sans-serif; }
+#page-login .lb-brand-title { font-weight:700;letter-spacing:-.03em; }
+#page-login .lb-form-panel { padding:32px 42px; }
+#page-login .lb-form-container { max-width:520px; }
+#page-login .lb-portal-pill { min-height:34px;padding:0;background:transparent;color:var(--lb-text-secondary);font-size:12px;font-weight:600;letter-spacing:0;text-transform:none; }
+#page-login .lb-portal-pill-dot { display:none; }
+#page-login .lb-theme-btn { width:40px;height:40px;border-radius:9px; }
+#page-login .lb-home-btn { min-height:40px;padding:0 14px;border-radius:9px; }
+#page-login .lb-header-block { margin:24px 0 18px; }
+#page-login .lb-title { font-size:30px;font-weight:650;letter-spacing:-.035em; }
+#page-login .lb-subtitle { margin-top:7px;font-size:14px;line-height:1.55; }
+#page-login .lb-roles-grid { gap:10px; }
+#page-login .lb-role-card { min-height:58px;padding:8px 10px;border-radius:9px;box-shadow:none; }
+#page-login .lb-role-card:hover { transform:none;background:var(--lb-surface-elevated); }
+#page-login .lb-role-card.is-active { box-shadow:0 0 0 1px var(--lb-primary); }
+#page-login .lb-role-card__icon { width:26px;height:26px;border-radius:0;background:transparent;color:var(--lb-primary);font-size:16px; }
+#page-login .lb-role-card__dot { display:none; }
+#page-login .lb-role-card__title { font-size:13px;font-weight:650; }
+#page-login .lb-role-card__desc { margin-top:2px;font-size:11px; }
+#page-login .lb-auth-card { padding:22px 24px;border-radius:12px;box-shadow:none; }
+#page-login .lb-form-control { height:52px;border-width:1px;border-radius:9px!important; }
+#page-login .lb-submit-btn { min-height:48px;border-radius:9px!important;box-shadow:none; }
+#page-login .lb-submit-btn:hover { transform:none;box-shadow:none; }
+#page-login .lb-card-footer-note i { color:var(--lb-primary)!important; }
+#page-login .lb-modal-icon-wrap { border-radius:9px!important;background:transparent;box-shadow:none!important; }
+@media(max-width:767px){#page-login .lb-form-panel{padding:24px 18px;}#page-login .lb-header-block{margin-top:28px;}#page-login .lb-title{font-size:27px;}}
+

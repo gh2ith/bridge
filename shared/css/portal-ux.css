@@ -26,23 +26,25 @@
 .company-workspace #tab-opportunities .bw-opportunity-summary:not(.bw-opportunity-expanded) .bw-opp-capacity-bar .bw-progress-track { display:none; }
 .company-workspace #tab-opportunities .bw-opportunity-summary .bw-opp-meta-row { font-size:12px;flex-wrap:wrap;gap:10px;color:var(--bw-text-secondary); }
 .company-workspace #tab-opportunities .bw-opportunity-summary.bw-opportunity-expanded .bw-opp-title { font-size:28px; }
-/* One density for administrative data; expanded records and mobile keep their layouts. */
-.company-workspace .bw-adaptive-table { container-type:inline-size;min-width:0; }
-.company-workspace #portalMain table.bw-data-table { min-width:0;width:100%; }
+/* Desktop tables keep their columns when the sidebar expands. Only the table scrolls. */
+.company-workspace .bw-adaptive-table { container-type:inline-size;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain; }
+.company-workspace #portalMain table.bw-data-table { min-width:680px;width:100%; }
+.company-workspace #portalMain table.bw-dense-table { min-width:960px; }
 .company-workspace #portalMain .bw-data-table :is(th,td) { white-space:normal;overflow-wrap:break-word; }
 .company-workspace #portalMain .bw-data-table td > div { min-width:0;max-width:100%; }
 .company-workspace #portalMain .bw-data-table td select { min-width:0;max-width:100%; }
-/* Switch at the available content width, including when the sidebar is pinned. */
-@container(max-width:1000px) {
- .company-workspace #portalMain table.bw-dense-table:not(.bw-reading-record) { display:block; }
- .company-workspace #portalMain .bw-dense-table:not(.bw-reading-record) thead { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }
- .company-workspace #portalMain .bw-dense-table:not(.bw-reading-record) tbody { display:block; }
- .company-workspace #portalMain .bw-dense-table:not(.bw-reading-record) tbody > tr:not([hidden]):not([style*="display: none"]):not([style*="display:none"]) { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 24px;padding:22px;border-bottom:1px solid var(--bw-border); }
- .company-workspace #portalMain .bw-dense-table:not(.bw-reading-record) tbody > tr > :is(td,th) { display:block;position:static;width:auto;min-width:0;max-width:none;padding:0!important;border:0;box-shadow:none; }
- .company-workspace #portalMain .bw-dense-table:not(.bw-reading-record) tbody > tr > :is(td,th)::before { content:attr(data-mobile-label);display:block;margin-bottom:6px;font-size:12px;color:var(--bw-text-secondary); }
+/* Older page rules reset minimum widths; keep readable columns in every desktop workspace. */
+@media(min-width:1081px) {
+ .company-workspace #portalMain table.bw-data-table:not(.bw-reading-record) { min-width:680px!important; }
+ .company-workspace #portalMain table.bw-dense-table:not(.bw-reading-record) { min-width:960px!important; }
+ /* Keep row actions in view while the remaining columns scroll. */
+ .company-workspace #portalMain .bw-data-table:not(.bw-reading-record):has(td:last-child[data-mobile-label="Actions"]) > :is(thead,tbody) > tr > :last-child:not([colspan]) { position:sticky;inset-inline-end:0;z-index:2;background:var(--bw-surface);box-shadow:-8px 0 12px -12px var(--bw-text-secondary); }
+ .company-workspace #portalMain .bw-data-table:not(.bw-reading-record):has(td:last-child[data-mobile-label="Actions"]) > thead > tr > th:last-child:not([colspan]) { z-index:3;background:var(--bw-bg); }
 }
-@container(max-width:850px) {
- .company-workspace #portalMain table.bw-data-table:not(.bw-reading-record) { display:block; }
+/* Stacked records belong to narrow drawer layouts, never an expanded desktop rail. */
+@media(max-width:1080px) {
+@container(max-width:700px) {
+ .company-workspace #portalMain table.bw-data-table:not(.bw-reading-record) { display:block;min-width:0; }
  .company-workspace #portalMain .bw-data-table:not(.bw-reading-record) thead { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }
  .company-workspace #portalMain .bw-data-table:not(.bw-reading-record) tbody { display:block; }
  .company-workspace #portalMain .bw-data-table:not(.bw-reading-record) tbody > tr:not([hidden]):not([style*="display: none"]):not([style*="display:none"]):not(.listing-expanded-row) { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;padding:22px;border-bottom:1px solid var(--bw-border); }
@@ -54,10 +56,6 @@
  .company-workspace #portalMain .bw-data-table td[colspan]::before { display:none; }
  .company-workspace #portalMain .bw-data-table td > div { flex-wrap:wrap; }
 }
-@container(min-width:650px) and (max-width:1000px) {
- .company-workspace #portalMain .bw-dense-table:not(.bw-reading-record) tbody > tr:not([hidden]) { grid-template-columns:repeat(3,minmax(0,1fr)); }
- .company-workspace #portalMain .bw-dense-table:not(.bw-reading-record) tbody > tr > :first-child { grid-column:auto; }
- .company-workspace #portalMain .bw-dense-table:not(.bw-reading-record) tbody > tr > :first-child::before { display:block; }
 }
 .company-workspace #portalMain .bw-data-table .bw-badge { max-width:100%;white-space:nowrap;overflow-wrap:normal;line-height:1.5;flex-shrink:0; }
 .company-workspace #portalMain .bw-data-table td > div:has(> .bw-tag-btn) { display:flex;flex-wrap:wrap;gap:8px;min-width:0;max-width:100%; }

@@ -97,9 +97,9 @@
       rows:ordered(weekly.map(row=>row.slice(0,10)))
     };
     const tickets={
-      name:'Tickets',title:'Support tickets',note:scope,context:'Tickets visible in this workspace. Organization filters include explicitly linked tickets only. Resolved does not establish a finding.',
+      name:'Tickets',title:'Support issues',note:scope,context:'Tickets visible in this workspace. Organization filters include explicitly linked tickets only. Resolved does not establish a finding.',
       widths:[18,34,21,24,28,25,16,48],freezeColumns:1,
-      headers:['Ticket ID','Subject','Status','Requester','College','Company','Last updated','Latest message'],
+      headers:['Issue ID','Subject','Status','Requester','College','Company','Last updated','Latest message'],
       rows:data.tickets.slice().sort((a,b)=>String(b.messages.at(-1)?.at||b.created).localeCompare(String(a.messages.at(-1)?.at||a.created))).map(t=>{
         const [college,company]=(ticketScope(t)||'').split(':'),last=t.messages.at(-1);
         return [t.id,t.subject,t.status,t.messages[0]?.author||t.owner,college?C.org(college):'',company?C.org(company):'',asDate(t.updated||last?.at||t.created),last?.body||''];

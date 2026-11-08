@@ -4,12 +4,10 @@
   document.addEventListener('DOMContentLoaded', () => queueMicrotask(() => {
     const C=window.BridgewayCycle, root=document.getElementById('tab-approved');
     if(!C||!root)return;
-    const {E,A,B}=C, setup=root.querySelector('.cycle-section');
-    const source=document.createElement('div');
-    if(setup)source.append(setup);
+    const {E,A,B}=C;
     root.replaceChildren();
     root.classList.add('college-placements');
-    const intro=E('p','Manage company-accepted internships, follow verified training, and review placement records.','placements-intro');
+    const intro=E('p','Monitor active internships, verified training, and completed placement records. Students start training when they accept an offer.','placements-intro');
     const summary=E('div',null,'placements-summary'), panel=E('section',null,'placements-panel');
     const filters=E('div',null,'placements-filters'), search=C.field('Search student internships','','search');
     search.input.placeholder='Student name, ID, company, or internship';
@@ -18,30 +16,24 @@
     const content=E('div',null,'placements-table-wrap');
     panel.append(toolbar,filters,results,content);root.append(intro,summary,panel);
     let selected='All', opened;
-    const labels=['All','Needs setup','Active training','Completed','Ended early'];
+    const labels=['All','Supervisor missing','Active training','Completed','Ended early'];
     function records(){
       return window.BridgewayPartners.students.filter(s=>s.college==='college-1').flatMap(s=>{
-        const app=C.state.applications.find(a=>a.student===s.id&&a.status==='Accepted');
         const h=C.state.histories.find(h=>h.student===s.id);
-        if(app)return [{s,app,role:C.state.listings.find(l=>l.id===app.listing)?.title||'Internship',company:app.company,stage:'Needs setup'}];
         if(!h)return [];
-        return [{s,h,role:h.role,company:h.company,stage:h.status==='Completed'?'Completed':h.status==='Active'?'Active training':'Ended early'}];
+        return [{s,h,role:h.role,company:h.company,stage:h.status==='Completed'?'Completed':h.status==='Active'?'Active training':'Ended early',missingSupervisor:h.status==='Active'&&!s.supervisor}];
       });
     }
-    function badge(stage){const n=C.status(stage);n.classList.toggle('is-good',stage==='Completed');n.classList.toggle('is-wait',stage==='Needs setup');return n;}
+    function badge(stage){const n=C.status(stage);n.classList.toggle('is-good',stage==='Completed');n.classList.toggle('is-wait',stage==='Supervisor missing');return n;}
     function progress(r){
       const plan=r.h&&C.state.histories.find(h=>h.student===r.s.id)?.id===r.h.id?C.state.plans[r.s.id]:null;
       return {hours:r.h?.status==='Active'?C.hours(r.s.id):Number(r.h?.verifiedHours??window.BridgewayTrainingHours.verified(plan)),weeks:(plan||[]).filter(w=>w.status==='verified').length};
     }
     function view(r){
       const {s}=r, body=E('div',null,'placement-detail');
-      body.append(A(E('div',null,'placement-detail-person'),E('span',s.name.split(' ').map(x=>x[0]).slice(0,2).join(''),'placement-avatar'),A(E('div'),E('h3',s.name),E('p',`Student ID ${s.studentId}`))),badge(r.stage));
-      if(r.app){
-        const input=setup?.querySelector('input');if(input){input.value=s.studentId;input.dispatchEvent(new Event('input'));}
-        const row=setup?.querySelector('.cycle-admission');
-        if(row)body.append(row);
-        opened=C.dialog('Set up placement',body);return;
-      }
+      const stateBadge=badge(r.stage);
+      const person=A(E('div',null,'placement-detail-person'),E('span',s.name.split(' ').map(x=>x[0]).slice(0,2).join(''),'placement-avatar'),A(E('div'),E('h3',s.name),E('p',`Student ID ${s.studentId}`)));
+      person.append(stateBadge);body.append(person);
       const p=progress(r),facts=E('dl',null,'placement-facts');
       for(const [label,value]of [['Host company',C.org(r.company)],['Internship',r.role],['Academic supervisor',s.supervisor||'Not assigned'],['Started',r.h.start?C.date(r.h.start):'Not recorded'],['Ended',r.h.end?C.date(r.h.end):'Ongoing'],['Verified hours',`${p.hours} h`]])facts.append(A(E('div'),E('dt',label),E('dd',value)));
       body.append(facts);
@@ -65,25 +57,24 @@
     function render(){
       const all=records(),query=search.input.value.trim().toLowerCase();
       summary.replaceChildren();
-      for(const [label,icon]of [['Needs setup','person-plus'],['Active training','briefcase'],['Completed','patch-check']]){
-        const b=B('',()=>{selected=label;render();});b.className=`placement-summary${label==='Needs setup'&&all.some(r=>r.stage===label)?' needs-action':''}`;b.setAttribute('aria-pressed',String(selected===label));
-        b.append(E('i',null,`bi bi-${icon}`),A(E('div'),E('span',label),E('strong',String(all.filter(r=>r.stage===label).length))),E('i',null,'bi bi-arrow-up-right'));b.querySelectorAll('i').forEach(i=>i.setAttribute('aria-hidden','true'));summary.append(b);
+      for(const [label,icon]of [['Supervisor missing','person-exclamation'],['Active training','briefcase'],['Completed','patch-check']]){
+        const count=all.filter(r=>label==='Supervisor missing'?r.missingSupervisor:r.stage===label).length,b=B('',()=>{selected=label;render();});b.className=`placement-summary${label==='Supervisor missing'&&count?' needs-action':''}`;b.setAttribute('aria-pressed',String(selected===label));
+        b.append(E('i',null,`bi bi-${icon}`),A(E('div'),E('span',label),E('strong',String(count))),E('i',null,'bi bi-arrow-up-right'));b.querySelectorAll('i').forEach(i=>i.setAttribute('aria-hidden','true'));summary.append(b);
       }
-      filters.replaceChildren();for(const label of labels){const b=B('',()=>{selected=label;render();});b.setAttribute('aria-pressed',String(selected===label));b.append(E('span',label),E('small',String(all.filter(r=>label==='All'||r.stage===label).length)));filters.append(b);}
-      const matches=all.filter(r=>(selected==='All'||r.stage===selected)&&`${r.s.name} ${r.s.studentId} ${r.role} ${C.org(r.company)} ${r.s.supervisor||''}`.toLowerCase().includes(query));
+      filters.replaceChildren();for(const label of labels){const count=all.filter(r=>label==='All'||label==='Supervisor missing'?label==='All'||r.missingSupervisor:r.stage===label).length,b=B('',()=>{selected=label;render();});b.setAttribute('aria-pressed',String(selected===label));b.append(E('span',label),E('small',String(count)));filters.append(b);}
+      const matches=all.filter(r=>(selected==='All'||selected==='Supervisor missing'&&r.missingSupervisor||r.stage===selected)&&`${r.s.name} ${r.s.studentId} ${r.role} ${C.org(r.company)} ${r.s.supervisor||''}`.toLowerCase().includes(query));
       results.textContent=`${matches.length} of ${all.length} student internships`;content.replaceChildren();
-      if(!matches.length){const empty=A(E('div',null,'placements-empty'),E('i',null,'bi bi-inbox'),E('h3',query?'No matching internships':selected==='Needs setup'?'No placements waiting for setup':'No internships here yet'),E('p',query?'Try a different student, company, or internship.':selected==='Needs setup'?'Company-accepted students will appear here when their training needs activation.':'Records will appear as students begin their internships.'));if(query||selected!=='All')empty.append(B('Clear filters',()=>{selected='All';search.input.value='';render();}));content.append(empty);return;}
+      if(!matches.length){const empty=A(E('div',null,'placements-empty'),E('i',null,'bi bi-inbox'),E('h3',query?'No matching internships':selected==='Supervisor missing'?'Every active student has a supervisor':'No internships here yet'),E('p',query?'Try a different student, company, or internship.':selected==='Supervisor missing'?'New missing assignments will be flagged here without delaying training.':'Records appear after students accept internship offers.'));if(query||selected!=='All')empty.append(B('Clear filters',()=>{selected='All';search.input.value='';render();}));content.append(empty);return;}
       const table=E('table',null,'placements-table'),thead=E('thead'),tr=E('tr'),tbody=E('tbody');table.setAttribute('aria-label','Student internships');
       for(const title of ['Student','Internship / Company','Academic supervisor','Verified training','Status','Action']){const th=E('th',title);th.scope='col';tr.append(th);}thead.append(tr);
       for(const r of matches){const row=E('tr'),p=progress(r),person=A(E('div',null,'placement-person'),E('span',r.s.name.split(' ').map(x=>x[0]).slice(0,2).join(''),'placement-avatar'),A(E('div'),E('strong',r.s.name),E('small',r.s.studentId)));
-        const training=r.app?E('span','Not started','cycle-muted'):A(E('div',null,'placement-training'),E('strong',`${p.hours} / 120 h`));
-        if(!r.app){const meter=E('progress');meter.max=120;meter.value=p.hours;meter.setAttribute('aria-label',`Verified hours for ${r.s.name}`);training.append(meter);}
-        const action=B(r.app?'Set up placement':'View placement',()=>view(r),!!r.app);action.setAttribute('aria-label',`${r.app?'Set up':'View'} placement for ${r.s.name}`);
-        for(const child of [person,A(E('div',null,'placement-role'),E('strong',r.role),E('small',C.org(r.company))),E('span',r.s.supervisor||'Not assigned'),training,badge(r.stage),action])row.append(A(E('td'),child));tbody.append(row);
+        const training=A(E('div',null,'placement-training'),E('strong',`${p.hours} / ${window.BridgewayTrainingHours.target(r.s.id)} h`)),meter=E('progress');meter.max=window.BridgewayTrainingHours.target(r.s.id);meter.value=p.hours;meter.setAttribute('aria-label',`Verified hours for ${r.s.name}`);training.append(meter);
+        const supervisor=r.s.supervisor?E('span',r.s.supervisor):badge('Supervisor missing'),action=B('View placement',()=>view(r));action.setAttribute('aria-label',`View placement for ${r.s.name}`);
+        for(const child of [person,A(E('div',null,'placement-role'),E('strong',r.role),E('small',C.org(r.company))),supervisor,training,badge(r.stage),action])row.append(A(E('td'),child));tbody.append(row);
       }table.append(thead,tbody);content.append(table);
     }
     search.input.addEventListener('input',render);
-    document.addEventListener('bridgeway:cycle-change',ev=>{if(ev.detail?.stored&&opened?.open&&opened.querySelector('.cycle-admission'))opened.close();render();});
+    document.addEventListener('bridgeway:cycle-change',()=>render());
     render();
   }));
 })();
