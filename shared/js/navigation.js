@@ -47,8 +47,14 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelector('.portal-role-label').textContent = label;
     const nav = document.querySelector('.bw-masar-nav');
     nav.replaceChildren();
-    const link = document.createElement('a'); link.className = 'bw-masar-item'; link.href = dashboard;
-    link.innerHTML = '<i class="bi bi-grid" aria-hidden="true"></i><span>Dashboard</span>'; nav.append(link);
+    const menus={
+      admin:[['Overview','grid','tab-overview'],['College users','people','tab-users'],['Students','mortarboard','tab-students'],['Supervisors','person-workspace','tab-supervisors'],['Internship listings','briefcase','tab-posts'],['Student internships','check-circle','tab-approved'],['Partner companies','buildings','tab-companies'],['Support','chat-square-text','tab-tickets'],['Progress monitor','clipboard-check','tab-progress-monitor'],['Completion review','clipboard-check','tab-completion']],
+      supervisor:[['Assigned students','people','tab-roster'],['Weekly reports','calendar3','tab-reports'],['Evaluations','check2-square','tab-endorsement'],['Support','chat-square-text','tab-tickets'],['Progress monitor','clipboard-check','tab-progress-monitor']],
+      platform_admin:[['Overview','grid','platform-overview'],['Companies','buildings','platform-companies'],['Colleges','mortarboard','platform-colleges'],['Support','chat-square-text','platform-issues'],['Partnerships','link-45deg','platform-partnerships'],['Student register','people','platform-students'],['Listing review','clipboard-check','platform-publications']],
+      company:[['Dashboard','grid','tab-posts'],['Applications','people','tab-candidates'],['Interns','person-check','tab-accepted-students'],['Weekly training','calendar3','tab-weekly-reports'],['Evaluations','check2-square','tab-final-evaluation'],['Partner colleges','link-45deg','tab-partners'],['Support','chat-square-text','tab-tickets'],['Progress monitor','clipboard-check','tab-progress-monitor']],
+      student:[['Opportunities','briefcase','tab-opportunities'],['Applications','send','tab-applications'],['My training','journal-text','tab-progress'],['Courses','book','tab-courses'],['Support','chat-square-text','tab-tickets']]
+    };
+    (menus[key]||[]).forEach(([text,icon,tab])=>{const link=document.createElement('a');link.className='bw-masar-item';link.href=dashboard+'#'+tab;link.setAttribute('aria-label',text);link.title=text;const glyph=document.createElement('i');glyph.className='bi bi-'+icon;glyph.setAttribute('aria-hidden','true');const caption=document.createElement('span');caption.textContent=text;link.append(glyph,caption);nav.append(link);});
     document.querySelectorAll('a[href="../student-dashboard/student-dashboard.html"]').forEach(item => item.href = dashboard);
     document.querySelectorAll('a[href="../student-profile/student-profile.html"], [data-portal-profile]').forEach(item => item.href = profile);
     document.querySelectorAll('[data-portal-settings]').forEach(item => item.href = `../account-settings/account-settings.html?role=${key}`);

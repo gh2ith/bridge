@@ -219,7 +219,7 @@ document.addEventListener('DOMContentLoaded', () => {
           actions.append(report);
         }else if(applied){
           const accept=el('button','Accept applicant','bw-tag-btn');accept.type='button';
-          accept.addEventListener('click',()=>{student.stage='Awaiting placement';renderActions();window.showPortalToast('Applicant marked accepted. College placement administration is next.');document.querySelector('[data-filter].is-active')?.click();});actions.append(accept);
+          accept.addEventListener('click',()=>{student.stage='Offer received';renderActions();window.showPortalToast('Applicant accepted. The student can now choose this offer.');document.querySelector('[data-filter].is-active')?.click();});actions.append(accept);
           const reject=el('button','Reject applicant','bw-tag-btn text-danger');reject.type='button';
           reject.addEventListener('click',()=>{student.stage='Rejected';renderActions();window.showPortalToast('Applicant marked rejected by the company.');document.querySelector('[data-filter].is-active')?.click();});actions.append(reject);
         }else actions.append(el('span',rejected?'Application closed':'Placement administration pending','portal-muted'));
@@ -320,12 +320,22 @@ document.addEventListener('DOMContentLoaded', () => {
         const identity=el('div',null,'company-college-identity'),mark=el('span',null,'company-college-mark'),icon=el('i',null,'bi bi-mortarboard');icon.setAttribute('aria-hidden','true');mark.append(icon);
         const copy=el('div'),name=el('h3',org.name),email=el('a',org.email,'company-college-email');email.href=`mailto:${org.email}`;copy.append(name,email);identity.append(mark,copy);
         const placement=el('div',null,'company-college-placements'),total=el('strong'),label=el('span','Active placements');placement.append(total,label);
-        const refresh=()=>{const cycle=window.BridgewayCycle;total.textContent=String(cycle?cycle.state.histories.filter(h=>h.company===link.company&&h.status==='Active'&&cycle.student(h.student)?.college===link.college).length:related.length);const effective=model.effective(link);status.textContent=effective?'Active':link.status==='Active'?'Account suspended':'Paused';status.className=`bw-badge company-college-status ${effective?'is-active':'is-paused'}`;};refresh();document.addEventListener('bridgeway:cycle-change',refresh);
+        const pause=el('button','Pause partnership','bw-tag-btn partnership-toggle');pause.type='button';pause.dataset.partnershipAction='pause';pause.setAttribute('aria-label',`Pause partnership with ${org.name}`);pause.setAttribute('aria-haspopup','dialog');controls.append(pause);
+        const refresh=()=>{const cycle=window.BridgewayCycle;total.textContent=String(cycle?cycle.state.histories.filter(h=>h.company===link.company&&h.status==='Active'&&cycle.student(h.student)?.college===link.college).length:related.length);const effective=model.effective(link);status.textContent=effective?'Active':link.status==='Active'?'Account suspended':'Paused';status.className=`bw-badge company-college-status ${effective?'is-active':'is-paused'}`;pause.hidden=link.status!=='Active';};refresh();document.addEventListener('bridgeway:cycle-change',refresh);
+        pause.addEventListener('click',async()=>{
+          if(link.company!==company||link.status!=='Active'||window.BridgewayLocal?.fresh()===false)return;
+          if(!await window.confirmPartnershipPause(`Pause the partnership with ${org.name}? New applications and placements will stop; existing training and history remain intact. Platform Admin or this college's administrator can resume the partnership.`))return;
+          if(link.company!==company||link.status!=='Active'||window.BridgewayLocal?.fresh()===false)return;
+          link.status='Inactive';
+          try{window.BridgewayLocal?.persistModel();}catch{link.status='Active';window.showPortalToast('Changes could not be saved in this browser. Try again.');return;}
+          refresh();window.BridgewayCycle?.commit(`Company paused partnership with ${org.name}. Existing training is unchanged.`);
+          status.tabIndex=-1;status.focus();
+        });
         info.replaceChildren(identity);info.classList.add('company-college-info');row.append(info,placement,controls);card.append(row);return;
       }
       if(role==='admin') {
-        const toggle=el('button',null,'bw-tag-btn');toggle.type='button';
-        const refresh=()=>{status.textContent=model.effective(link)?'Active':link.status==='Active'?'Account suspended':'Paused';status.className=`bw-badge ${model.effective(link)?'bw-badge-blue':'bw-badge-danger'}`;toggle.textContent=link.status==='Active'?'Pause':'Resume';toggle.setAttribute('aria-label',`${toggle.textContent} partnership with ${org.name}`);};
+        const toggle=el('button',null,'bw-tag-btn partnership-toggle');toggle.type='button';
+        const refresh=()=>{const active=link.status==='Active';status.textContent=model.effective(link)?'Active':active?'Account suspended':'Paused';status.className=`bw-badge ${model.effective(link)?'bw-badge-blue':'bw-badge-danger'}`;const icon=el('i',null,active?'bi bi-pause-circle':'bi bi-play-circle');icon.setAttribute('aria-hidden','true');toggle.replaceChildren(icon,el('span',active?'Pause partnership':'Resume partnership'));toggle.dataset.partnershipAction=active?'pause':'resume';toggle.setAttribute('aria-label',`${active?'Pause':'Resume'} partnership with ${org.name}`);toggle.setAttribute('aria-haspopup','dialog');if(!active)toggle.removeAttribute('aria-haspopup');};
         toggle.addEventListener('click',async()=>{
           if(link.college!==college)return;
           if(link.status==='Active'&&!await window.confirmPartnershipPause(`Are you sure you want to pause the partnership with ${org.name}? New applications and placements will stop; existing training continues. `))return;
@@ -336,8 +346,8 @@ document.addEventListener('DOMContentLoaded', () => {
       row.append(info,controls);card.append(row);
     });
     if(role==='company') {
-      const footer=el('footer',null,'company-college-directory-footer'),note=el('p','Connections are managed by Platform Admin and the linked college administrator. Student directories remain private.');footer.append(note);card.append(footer);
-      const guide=el('details',null,'partner-panel company-partnership-guide'),summary=el('summary','How partnerships work'),content=el('div',null,'company-partnership-guide-body');content.append(steps(),el('p','Pausing stops new applications and placements. Existing training and its reporting and evaluation history remain intact. Only Platform Admin and the linked college administrator can pause or resume a partnership.'));guide.append(summary,content);const next=el('button','Review applications','cycle-button');next.type='button';next.addEventListener('click',()=>window.switchTab('tab-candidates'));footer.append(next);panel.append(guide);
+      const footer=el('footer',null,'company-college-directory-footer'),note=el('p','You can pause your company’s partnerships. Platform Admin or the linked college administrator can resume them. Changes are saved in this browser. Student directories remain private.');footer.append(note);card.append(footer);
+      const guide=el('details',null,'partner-panel company-partnership-guide'),summary=el('summary','How partnerships work'),content=el('div',null,'company-partnership-guide-body');content.append(steps(),el('p','Pausing stops new applications and placements. Existing training and its reporting and evaluation history remain intact. Your company can pause its own partnerships. Platform Admin and the linked college administrator can pause or resume a partnership.'));guide.append(summary,content);const next=el('button','Review applications','cycle-button');next.type='button';next.addEventListener('click',()=>window.switchTab('tab-candidates'));footer.append(next);panel.append(guide);
       if(!card.querySelector('.partner-row'))card.insertBefore(el('p','No colleges are connected to your company yet. Platform Admin manages college connections.','company-college-empty'),footer);
     }
   }
@@ -539,13 +549,13 @@ document.addEventListener('DOMContentLoaded', () => {
   function initStudentDashboard() {
     if (!document.getElementById('tab-opportunities')) return;
     const student = window.BridgewayStudent.current();
-    const viewOnly = ['Placed', 'Awaiting placement', 'Accepted'].includes(student?.stage);
+    const viewOnly = student?.stage === 'Placed';
     const notice = document.getElementById('acceptedInternshipNotice');
     if (notice) notice.hidden = !viewOnly;
     if (viewOnly) document.querySelectorAll('.bw-apply-btn').forEach(button => {
       button.disabled = true;
       button.textContent = 'View-only';
-      button.title = 'You already have an accepted internship';
+      button.title = 'Your internship training is active';
     });
     // 3. Opportunity Search & Category Filter
     const searchInput = document.getElementById('oppSearchInput');

@@ -29,8 +29,8 @@
       if(evaluations)return action(`${evaluations} final evaluation${evaluations===1?'':'s'} ready for assessment`,'Add your separate academic assessment and forward it to the college administrator.','Open evaluations','tab-endorsement');
     }
     if(role==='admin'){
-      const count=state.applications.filter(a=>a.status==='Accepted'&&scoped.some(s=>s.id===a.student)).length;
-      if(count)return action(`${count} accepted student${count===1?'':'s'} awaiting placement setup`,'Confirm the academic supervisor and activate training after company acceptance.','Set up placements','tab-approved');
+      const count=scoped.filter(s=>!s.supervisor&&state.histories.some(history=>history.student===s.id&&history.status==='Active')).length;
+      if(count)return action(`${count} active student${count===1?' has':'s have'} no academic supervisor`,'Assign a supervisor for academic oversight. Training has already started and is not blocked.','Assign supervisors','tab-students');
       const ready=scoped.filter(s=>window.BridgewayJourney?.academic(s.id)&&!window.BridgewayJourney?.certificate(s.id)&&state.histories.find(h=>h.student===s.id)?.status==='Active').length;
       if(ready)return action(`${ready} completion review${ready===1?'':'s'} ready to check`,'Review both evaluations and the training checklist before issuing a certificate.','Review completion','tab-completion');
     }
@@ -53,9 +53,9 @@
       const find=selector=>[...(scope.matches?.(selector)?[scope]:[]),...scope.querySelectorAll(selector)];
       find('form.cycle-form,form.weekly-task-form,.supervisor-review-footer').forEach(form=>{if(form.dataset.portalRemembered)return;form.dataset.portalRemembered='true';window.BridgewayUX?.remember(form);});
       find('.managed-account-row-actions,.studio-application-actions').forEach(actions=>{
-        const secondary=[...actions.querySelectorAll(':scope > button')].filter(b=>/^(?:Delete|Withdraw application)$/i.test(b.textContent.trim()));
+        const managed=actions.classList.contains('managed-account-row-actions'),secondary=[...actions.querySelectorAll(':scope > button')].filter(b=>managed||/^(?:Delete|Withdraw application)$/i.test(b.textContent.trim()));
         if(!secondary.length)return;
-        const name=actions.closest('tr,article')?.querySelector('strong,h2')?.textContent.trim()||'this record',menu=E('details',null,'portal-more-menu'),summary=E('summary','More');summary.setAttribute('aria-label',`More actions for ${name}`);
+        const name=actions.closest('tr,article')?.querySelector('strong,h2')?.textContent.trim()||'this record',menu=E('details',null,`portal-more-menu${managed?' managed-account-actions-menu':''}`),summary=E('summary'),icon=E('i',null,'bi bi-three-dots');icon.setAttribute('aria-hidden','true');summary.append(icon);summary.setAttribute('aria-label',`Actions for ${name}`);
         const content=E('div',null,'portal-more-content');content.append(...secondary);menu.append(summary,content);actions.append(menu);
       });
       find('textarea[maxlength]').forEach(input=>{

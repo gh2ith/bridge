@@ -21,5 +21,7 @@
 .managed-account-footer button { min-height:44px; }
 .managed-account-error { font-size:14px;color:var(--bw-danger,#bd2845);line-height:1.6; }.managed-account-error:empty { display:none; }
 .managed-account-row-actions { display:flex;gap:8px;flex-wrap:wrap; }.managed-account-row-actions button { min-height:44px; }
+.managed-account-identity { display:grid;gap:5px;min-width:0; }.managed-account-identity strong,.managed-account-identity small { display:block;line-height:1.45;overflow-wrap:anywhere; }.managed-account-identity small { color:var(--bw-text-secondary);font-size:12px;font-weight:400; }
+.managed-account-row-actions:has(.managed-account-actions-menu) { justify-content:flex-start; }
 #adminStudentsTableBody td:first-child small { display:block;font-size:12px;color:var(--bw-text-secondary);line-height:1.6;margin-top:4px;overflow-wrap:anywhere; }
 @media(max-width:600px) { .managed-account-dialog.cycle-dialog { padding:20px;max-height:calc(100dvh - 24px); }.managed-account-grid { grid-template-columns:minmax(0,1fr); }.managed-account-footer button { flex:1; } }

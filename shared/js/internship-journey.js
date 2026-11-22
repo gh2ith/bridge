@@ -9,6 +9,11 @@
   const currentCompanyEvaluation=id=>{const e=C.state.evaluations[id];return e&&e.company===placement(id)?.company?e:null;};
   const academic=id=>{const a=C.state.academicEvaluations[id],e=currentCompanyEvaluation(id);return a&&a.placement===placement(id)?.id&&a.companyDate===e?.date?a:null;};
   const certificate=id=>{const c=C.state.certificates[id];return c&&c.placement===placement(id)?.id?c:null;};
+  // Completed training can still await the academic and college handoff.
+  // A certificate, rather than the training status alone, closes that handoff.
+  const reviewablePlacement=id=>['Active','Completed'].includes(placement(id)?.status);
+  const canAssessAcademic=id=>C.identity()==='supervisor:ahmad'&&C.student(id)?.supervisor==='Dr. Ahmad S.'&&!!currentCompanyEvaluation(id)&&reviewablePlacement(id)&&!certificate(id);
+  const academicStatus=id=>certificate(id)?'Certificate issued':academic(id)?'Academic assessment forwarded':!currentCompanyEvaluation(id)?'Awaiting company evaluation':canAssessAcademic(id)?'Ready for academic assessment':'Academic assessment unavailable';
   const taskEntries=id=>(C.state.plans[id]||[]).flatMap((w,index)=>(w.tasks||[]).filter(t=>!t.removedAt).map(task=>({task,index})));
   function evaluationSteps(id){
     const a=academic(id),issued=!!certificate(id),done=[!!currentCompanyEvaluation(id),!!a&&a.criteria.every(c=>c.result==='Meets requirements'),issued,issued],current=done.findIndex(value=>!value);
@@ -26,7 +31,7 @@
   if(companyPicker&&C.identity()==='company:company-1'){
     const previous=companyPicker.value;companyPicker.replaceChildren();
     window.BridgewayPartners.students.filter(s=>s.company==='company-1'&&placement(s.id)?.status==='Active').forEach(s=>{
-      const option=E('option',`${s.name} · ${s.studentId}`);option.value=s.id;option.dataset.name=s.name;option.dataset.role=s.role||'Intern';option.dataset.gpa=s.gpa||'';option.dataset.status=`${(C.state.plans[s.id]||[]).filter(w=>w.status==='verified').length} of 8 weeks verified`;companyPicker.append(option);
+      const option=E('option',`${s.name} · ${s.studentId}`);option.value=s.id;option.dataset.name=s.name;option.dataset.role=s.role||'Intern';option.dataset.gpa=s.gpa||'';option.dataset.status=`${(C.state.plans[s.id]||[]).filter(w=>w.status==='verified').length} of ${(C.state.plans[s.id]||[]).length} weeks verified`;companyPicker.append(option);
     });
     if([...companyPicker.options].some(o=>o.value===previous))companyPicker.value=previous;
   }
@@ -34,8 +39,8 @@
     const weeks=C.state.plans[id]||[],h=placement(id),a=academic(id);
     return [
       ['Placement record',!!h&&['Active','Completed'].includes(h.status)],
-      ['Eight weekly reports verified',weeks.length===8&&weeks.every(w=>w.status==='verified')],
-      ['120 training hours verified',C.hours(id)>=120],
+      ['All weekly reports verified',weeks.length>0&&weeks.every(w=>w.status==='verified')],
+      [`${window.BridgewayTrainingHours.target(id)} training hours verified`,weeks.length>0&&C.hours(id)>=window.BridgewayTrainingHours.target(id)],
       ['All assigned tasks completed',taskEntries(id).every(({task})=>window.BridgewayWeeklyTasks?.taskStatus(task)==='Completed')],
       ['Company evaluation received',!!currentCompanyEvaluation(id)],
       ['Academic evaluation forwarded',!!a&&a.criteria.every(item=>item.result==='Meets requirements')]
@@ -44,16 +49,16 @@
   function save(action){if(C.commit(action)===false)throw new Error('Browser storage is unavailable. Please retry.');}
   function sendAcademic(id,criteria,notes){
     const s=C.student(id),h=placement(id),company=currentCompanyEvaluation(id);
-    if(C.identity()!=='supervisor:ahmad'||s?.supervisor!=='Dr. Ahmad S.'||!company||!h||h.status!=='Active'||certificate(id))throw new Error('This evaluation is not available for academic assessment.');
+    if(!canAssessAcademic(id))throw new Error('This evaluation is not available for academic assessment.');
     if(criteria.length!==3||criteria.some(item=>!['Meets requirements','Needs follow-up'].includes(item.result))||!notes.trim()||notes.length>3000)throw new Error('Complete all academic criteria and add your assessment (up to 3,000 characters).');
     const old=C.state.academicEvaluations[id];C.state.academicEvaluations[id]={criteria:structuredClone(criteria),notes:notes.trim(),placement:h.id,companyDate:company.date,supervisor:s.supervisor,at:new Date().toISOString(),status:'Sent to college admin'};
     try{save('Academic evaluation forwarded to college admin');}catch(e){if(old)C.state.academicEvaluations[id]=old;else delete C.state.academicEvaluations[id];throw e;}
   }
   function approve(id,confirmed){
     const s=C.student(id),h=placement(id);
-    if(C.identity()!==`admin:${s?.college}`||!confirmed||certificate(id)||!checklist(id).every(([,ok])=>ok)||h?.status!=='Active')throw new Error('Complete every review requirement before issuing the certificate.');
+    if(C.identity()!==`admin:${s?.college}`||!confirmed||certificate(id)||!checklist(id).every(([,ok])=>ok)||!reviewablePlacement(id))throw new Error('Complete every review requirement before issuing the certificate.');
     const before={...h},oldStage=s.stage;
-    const record={id:`BW-${crypto.randomUUID().slice(0,8).toUpperCase()}`,placement:h.id,student:id,name:s.name,studentId:s.studentId,company:C.org(h.company),college:C.org(s.college),role:h.role,start:h.start,end:localDate(),hours:C.hours(id),approvedBy:'College administrator',issued:new Date().toISOString()};
+    const record={id:`BW-${crypto.randomUUID().slice(0,8).toUpperCase()}`,placement:h.id,student:id,name:s.name,studentId:s.studentId,company:C.org(h.company),college:C.org(s.college),role:h.role,start:h.start,end:h.end||localDate(),hours:C.hours(id),approvedBy:'College administrator',issued:new Date().toISOString()};
     C.state.certificates[id]=record;h.status='Completed';h.end=record.end;h.verifiedHours=record.hours;h.reason='College completion review approved';s.stage='Completed';
     try{save('Completion approved; certificate available to student');}catch(e){delete C.state.certificates[id];Object.assign(h,before);s.stage=oldStage;throw e;}return record;
   }
@@ -87,7 +92,10 @@
     if(!e){panel.append(E('p','Waiting for the host company’s final evaluation.','cycle-muted'));return panel;}
     const companyReference=E('details',null,'portal-company-evaluation');companyReference.append(A(E('summary'),E('span','Read company evaluation'),E('span',`${e.scores.reduce((sum,score)=>sum+score,0)} / 40`)),C.evaluation(id));panel.append(companyReference);const existing=academic(id);
     if(existing)panel.append(C.status(existing.status),E('p',existing.notes));
-    if(C.identity()!=='supervisor:ahmad'||s.supervisor!=='Dr. Ahmad S.'||certificate(id)||placement(id)?.status!=='Active')return panel;
+    if(!canAssessAcademic(id)){
+      if(!certificate(id)&&!existing)panel.append(E('p','This evaluation is not available for academic assessment.','cycle-muted'));
+      return panel;
+    }
     const form=E('form',null,'cycle-form'),criteria=['Learning outcomes and reflection','Academic engagement and professionalism','Training evidence and readiness for completion'].map((name,i)=>({name,control:select(name,[['','Select an outcome'],'Meets requirements','Needs follow-up'],existing?.criteria[i]?.result||'')}));
     criteria.forEach(({control})=>{control.input.required=true;form.append(control.wrap);});
     const notes=field('Academic assessment',existing?.notes||'','textarea');notes.input.required=true;notes.input.maxLength=3000;
@@ -144,7 +152,7 @@
     root.append(A(E('div',null,'supervisor-assessment-workspace'),directory,detail));let selected='',directoryPage=1;
     const pager=E('nav',null,'assessment-directory-pagination');pager.setAttribute('aria-label',completion?'Completion review student pages':'Academic assessment student pages');count.tabIndex=-1;
     const turn=step=>{directoryPage+=step;renderList();count.focus();},previous=B('Previous',()=>turn(-1)),next=B('Next',()=>turn(1)),pageLabel=E('span');pager.append(previous,pageLabel,next);directory.insertBefore(pager,list);
-    const statusFor=id=>certificate(id)?'Certificate issued':completion?checklist(id).every(([,ok])=>ok)?'Ready for completion review':`${checklist(id).filter(([,ok])=>ok).length} of ${checklist(id).length} requirements ready`:academic(id)?'Academic assessment forwarded':currentCompanyEvaluation(id)?'Ready for academic assessment':'Awaiting company evaluation';
+    const statusFor=id=>certificate(id)?'Certificate issued':completion?checklist(id).every(([,ok])=>ok)?'Ready for completion review':`${checklist(id).filter(([,ok])=>ok).length} of ${checklist(id).length} requirements ready`:academicStatus(id);
     function renderList(){
       const students=visibleStudents(),records=students.map(student=>({student,search:(student.name+' '+student.studentId+' '+C.org(student.company)).toLowerCase(),filters:{}})),data=monitorPage(records,{query:search.input.value,page:directoryPage});directoryPage=data.page;const matches=data.rows.map(record=>record.student);
       list.replaceChildren();count.textContent=data.total?data.start+' to '+data.end+' of '+data.total+' '+(data.total===1?'student':'students'):'No matching students';previous.disabled=data.page===1;next.disabled=data.page===data.pages;pageLabel.textContent='Page '+data.page+'/'+data.pages;pager.hidden=data.pages<=1;
@@ -175,9 +183,22 @@
         row.append(A(E('td'),C.status(paused?'Paused for your college':'Available')));
         const toggle=B(paused?'Resume':'Pause',async()=>{if(C.identity()!=='admin:'+college)return;if(!paused&&!await window.BridgewayUX?.confirmAction({title:'Pause listing for your college?',message:`Hide ${l.title} from your college’s students? Existing applications and training are retained.`,action:'Pause for my college'}))return;
           C.state.collegeListingRestrictions ||= {};C.state.collegeListingRestrictions[college] ||= {};C.state.collegeListingRestrictions[college][l.id]=!paused;C.commit(paused?'Listing resumed for your college':'Listing paused for your college');render();});
-        toggle.setAttribute('aria-label',`${paused?'Resume':'Pause'} ${l.title} for your college`);
-        const details=B('View details',()=>{const body=section(l.title,`${C.org(l.company)} · ${l.location}`);body.append(E('p',l.description),E('p',l.skills));(l.questions||[]).forEach(q=>body.append(E('p',q)));C.dialog('Internship details',body);});
-        row.append(A(E('td'),details,toggle));tbody.append(row);
+        toggle.classList.add('partnership-toggle');toggle.dataset.partnershipAction=paused?'resume':'pause';toggle.replaceChildren();const toggleIcon=E('i',null,paused?'bi bi-play-circle':'bi bi-pause-circle');toggleIcon.setAttribute('aria-hidden','true');toggle.append(toggleIcon,E('span',paused?'Resume for my college':'Pause for my college'));toggle.setAttribute('aria-label',`${paused?'Resume':'Pause'} ${l.title} for your college`);if(!paused)toggle.setAttribute('aria-haspopup','dialog');
+        const details=B('View details',()=>{
+          const body=section(l.title,`${C.org(l.company)} · ${l.location}`);body.classList.add('college-internship-detail');
+          const facts=E('dl',null,'college-internship-facts');[['Duration',`${window.BridgewayTrainingHours.schedule(l).length} weeks`],['Planned hours',String(window.BridgewayTrainingHours.total(window.BridgewayTrainingHours.schedule(l)))],['Available seats',String(l.capacity)],['Application deadline',C.date(l.deadline)]].forEach(([label,value])=>facts.append(A(E('div'),E('dt',label),E('dd',value))));
+          body.append(facts,E('h3','About this internship'),E('p',l.description));const skills=E('div',null,'studio-skills');String(l.skills||'').split(',').filter(Boolean).forEach(skill=>skills.append(E('span',skill.trim())));body.append(E('h3','Skills and requirements'),skills);
+          if(l.questions?.length){const questions=E('ol');l.questions.forEach(q=>questions.append(E('li',typeof q==='string'?q:q.label||q.question||'')));body.append(E('h3','Application questions'),questions);}
+          const content=E('div',null,'internship-detail-copy');
+          [...body.children].filter(node=>node!==body.firstElementChild&&node!==facts).forEach(node=>content.append(node));
+          const overview=E('aside',null,'internship-detail-overview');overview.setAttribute('aria-label','Internship overview');overview.append(E('h3','At a glance'),facts);
+          body.append(A(E('div',null,'internship-detail-layout'),content,overview));
+          const dialog=C.dialog('Internship details',body);dialog.classList.add('college-internship-dialog');
+          const close=dialog.querySelector('header button');close.setAttribute('aria-label','Close internship details');
+        });
+        details.classList.add('college-listing-details');
+        const actions=E('details',null,'publication-menu college-listing-actions'),trigger=E('summary'),dots=E('i',null,'bi bi-three-dots');dots.setAttribute('aria-hidden','true');trigger.setAttribute('aria-label',`Actions for ${l.title}`);trigger.append(dots);
+        const options=A(E('div',null,'publication-menu-options'),details,toggle);actions.append(trigger,options);options.addEventListener('click',event=>{if(event.target.closest('button')){actions.open=false;trigger.focus();}});row.append(A(E('td'),actions));tbody.append(row);
       });if(!listings.length)tbody.append(A(E('tr'),A(E('td'),E('p','No approved listings available.'))));
     }render();
   }
@@ -212,8 +233,8 @@
       records.forEach(r=>{
         const tr=E('tr'),cells=labels.map(label=>{const cell=E('td');cell.dataset.label=label;return cell;});
         cells[0].append(E('strong',r.student.name),E('small','ID '+r.student.studentId));cells[1].textContent=r.company;
-        const progress=E('progress');progress.max=120;progress.value=Math.min(120,Math.max(0,r.hours));progress.setAttribute('aria-label',r.student.name+': verified hours');
-        cells[2].append(E('strong',r.hours+' / 120 h'),progress);cells[3].textContent=r.tasks?r.done+' / '+r.tasks:'No tasks';
+        const progress=E('progress');progress.max=window.BridgewayTrainingHours.target(r.student.id);progress.value=Math.min(progress.max,Math.max(0,r.hours));progress.setAttribute('aria-label',r.student.name+': verified hours');
+        cells[2].append(E('strong',r.hours+' / '+window.BridgewayTrainingHours.target(r.student.id)+' h'),progress);cells[3].textContent=r.tasks?r.done+' / '+r.tasks:'No tasks';
         const flags=[[r.late,'overdue'],[r.missing,'not submitted'],[r.review,'for company review'],[r.reports,'reports to verify']].filter(([count])=>count).map(([count,label])=>count+' '+label);
         if(r.hours<r.expected)flags.push('Behind planned hours');
         if(flags.length){const list=E('ul',null,'monitor-attention');flags.forEach(flag=>list.append(E('li',flag)));cells[4].append(list);}
@@ -261,7 +282,7 @@
     function reset(){page=1;companyPages.clear();relationState.supervisorPage=1;relationState.studentPage=1;render();}query.input.addEventListener('input',reset);filter.input.addEventListener('change',reset);sort.input.addEventListener('change',reset);document.addEventListener('bridgeway:cycle-change',render);render();
   }
   function tab(id,label){const nav=document.querySelector('.bw-masar-nav'),main=document.querySelector('.bw-main-content'),panel=E('section',null,'bw-tab-panel');panel.id=id;const button=B('',()=>{document.querySelectorAll('.bw-tab-panel').forEach(p=>p.classList.toggle('is-active',p.id===id));document.querySelectorAll('.bw-masar-nav [data-tab]').forEach(b=>{b.classList.toggle('is-active',b.dataset.tab===id);if(b.dataset.tab===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});history.replaceState(null,'','#'+id);});button.className='bw-masar-item bw-tab-btn';button.dataset.tab=id;button.append(E('i',null,'bi bi-clipboard-check'),E('span',label));button.setAttribute('aria-label',label);button.querySelector('i').setAttribute('aria-hidden','true');nav?.append(button);main.append(panel);new MutationObserver(()=>{if(panel.classList.contains('is-active')){document.body.classList.add('portal-task-view');const heading=main.querySelector('h1');if(heading)heading.textContent=label;}}).observe(panel,{attributes:true,attributeFilter:['class']});return panel;}
-  window.BridgewayJourney={monitorPage,monitorCompanyPage,placement,academic,certificate,checklist,sendAcademic,approve,skills,setSkills,skillsPanel,mountSkills,academicPanel,completionPanel,certificateCard,certificateCanvas,pdfBytes,taskEntries,evaluationSteps,evaluationProgress};
+  window.BridgewayJourney={monitorPage,monitorCompanyPage,placement,academic,certificate,checklist,canAssessAcademic,academicStatus,sendAcademic,approve,skills,setSkills,skillsPanel,mountSkills,academicPanel,completionPanel,certificateCard,certificateCanvas,pdfBytes,taskEntries,evaluationSteps,evaluationProgress};
   document.addEventListener('DOMContentLoaded',()=>{
     const role=document.body.dataset.portalRole;
     if(role==='company'){

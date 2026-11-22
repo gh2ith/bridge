@@ -75,6 +75,14 @@
   .profile-form-footer { padding:20px 22px; }
   #studentProfileForm > :is(.bw-ux-required-note,.bw-ux-draft) { padding-inline:22px; }
 }
+
+/* Embedded profile uses the dashboard title and keeps one clear page opening. */
+.student-profile-embedded .student-profile-layout[data-internal-layout] { margin-top: 28px; }
+.platform-rework .internal-profile-aside .profile-verified { color: var(--bw-text-secondary); }
+@media(max-width:480px) {
+  .student-profile-embedded .student-profile-layout[data-internal-layout] { margin-top: 20px; }
+  .platform-rework .profile-edit-main .profile-form-footer > div { flex-direction: column; }
+}
 @media(max-width:480px) {
   .profile-fields { grid-template-columns:1fr; }.profile-field-wide { grid-column:auto; }
   .profile-form-footer > div { width:100%;justify-content:space-between;gap:12px; }
@@ -105,8 +113,10 @@
 .profile-edit-main .journey-skills h2 { margin:0 0 8px;font-size:19px;font-weight:600;letter-spacing:-.025em; }
 .profile-edit-main .journey-skills > p { font-size:13px;line-height:1.65; }
 .profile-edit-main .journey-skills .cycle-button { min-height:44px;border-radius:9px; }
-.profile-edit-main .journey-skill-entry { gap:10px; }
-.profile-edit-main .journey-skills > .cycle-button:last-child { margin-top:16px; }
+.profile-edit-main .journey-skill-entry,
+.profile-skills-panel .journey-skill-entry { gap:10px;margin-bottom:16px; }
+.profile-edit-main .journey-skills > .cycle-button:last-child,
+.profile-skills-panel .journey-skills > .cycle-button:last-child { margin-top:0; }
 .profile-edit-main .journey-skill-tags:empty { display:none; }
 .profile-academic-disclosure { margin:0 28px; }
 .profile-academic-disclosure summary { min-height:44px;padding:20px 0; }

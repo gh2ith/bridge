@@ -10,10 +10,9 @@
     document.body.classList.add('student-gallery');
     const root=document.getElementById('tab-opportunities');root.replaceChildren();
 
-    const welcome=A(E('header',null,'studio-welcome'),A(E('div'),E('p',`${s.name.split(' ')[0]}’s opportunity collection`,'studio-kicker'),E('h1','Find work worth learning.'),E('p','A closer look at the teams, the work, and your next eight weeks.')));
-    const placed=['Placed','Completed','Left'].includes(s.stage);
-    const context=B(placed?'Continue my training':'Complete my profile',()=>{if(placed)window.switchTab('tab-progress');else window.BridgewayOpenStudentProfile();});
-    welcome.append(context);root.append(welcome);
+    const welcome=A(E('div',null,'opportunities-intro'),E('p','Compare approved internships from partner companies. Each opportunity has a weekly schedule. Applications must meet your college’s training requirements.'));
+    const placed=C.state.histories.some(history=>history.student===s.id&&history.status==='Active');
+    root.append(welcome);
     const scene=E('section');root.append(scene);
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     function roleFit(l,compact=false){
@@ -30,12 +29,12 @@
       return panel;
     }
     function application(l){return C.state.applications.find(a=>a.student===s.id&&a.listing===l.id&&a.status!=='Withdrawn');}
-    function applyAction(l){const record=application(l),blocked=['Placed','Awaiting placement','Accepted'].includes(s.stage);const button=B(record?`Application ${record.status.toLowerCase()}`:blocked?(s.stage==='Placed'?'Already placed':'Placement in setup'):'Apply for this role',()=>apply(l),true);button.disabled=!!record||blocked;return button;}
-    function apply(l){if(['Placed','Awaiting placement','Accepted'].includes(s.stage)){C.say('You already have an accepted internship. Track your placement setup in My training.');return;}if(C.state.applications.some(a=>a.student===s.id&&a.listing===l.id&&a.status!=='Withdrawn')){C.say('You already have an application for this opportunity.');return;}
+    function applyAction(l){const eligible=window.BridgewayTrainingHours.eligibility(l,s),record=application(l),blocked=C.state.histories.some(history=>history.student===s.id&&history.status==='Active');const button=B(record?`Application ${record.status==='Accepted'?'accepted · choose in Applications':record.status.toLowerCase()}`:blocked?'Training active':'Apply for this role',()=>apply(l),true);button.disabled=!!record||blocked||!eligible.ok;if(!eligible.ok){button.textContent='Requirements not met';button.title=eligible.reasons.join(' ');}return button;}
+    function apply(l){const H=window.BridgewayTrainingHours,eligibility=H.eligibility(l,s);if(!eligibility.ok){C.say(eligibility.reasons.join(' '));return;}if(C.state.histories.some(history=>history.student===s.id&&history.status==='Active')){C.say('You already have an active internship.');return;}if(C.state.applications.some(a=>a.student===s.id&&a.listing===l.id&&a.status!=='Withdrawn')){C.say('You already have an application for this opportunity.');return;}
       const content=E('form',null,'cycle-form');content.append(E('p',`${l.title} at ${C.org(l.company)}`),E('p','The host company makes the hiring decision. This action creates a pending application.','cycle-muted'));
-      const answers=(l.questions||[]).map(question=>{const answer=field(question,'','textarea');answer.input.required=true;answer.input.maxLength=3000;content.append(answer.wrap);return {question,input:answer.input};});content.append(E('p','You may apply to several internships. If a company accepts you, your other pending applications close automatically.','cycle-muted'));
+      const answers=(l.questions||[]).map(question=>{const answer=field(question,'','textarea');answer.input.required=true;answer.input.maxLength=3000;content.append(answer.wrap);return {question,input:answer.input};});content.append(E('p','You may apply to several internships. If companies accept you, choose one offer from Applications; training starts after you confirm it.','cycle-muted'));
       content.append(window.BridgewayJourney.skillsPanel(s.id,l));
-      const cv=field('CV · PDF or DOCX, up to 5 MB','','file');cv.input.accept='.pdf,.docx';const cvState=E('p',window.BridgewayCV.read()?.name||'No CV selected.','cycle-muted');cvState.setAttribute('role','status');content.append(cv.wrap,cvState);cv.input.addEventListener('change',()=>{const f=cv.input.files[0];cvState.textContent=f?`${f.name} · ${Math.ceil(f.size/1024)} KB · Metadata only`:'No CV selected.';});const confirm=E('button','Confirm application','cycle-button is-primary');confirm.type='submit';content.append(confirm);const d=C.dialog('Apply to the host company',content);content.addEventListener('submit',ev=>{ev.preventDefault();if(answers.some(a=>!a.input.value.trim())){const empty=answers.find(a=>!a.input.value.trim());empty.input.setCustomValidity('Answer this question before applying.');empty.input.reportValidity();empty.input.addEventListener('input',()=>empty.input.setCustomValidity(''),{once:true});return;}const f=cv.input.files[0];if(f&&(!/\.(pdf|docx)$/i.test(f.name)||!f.size||f.size>5*1024*1024)){cvState.textContent='Choose a non-empty PDF or DOCX up to 5 MB.';return;}if(!f&&!window.BridgewayCV.read()){cvState.textContent='Select a CV before applying.';cv.input.focus();return;}if(f)window.BridgewayCV.set(f);C.state.applications.push({id:crypto.randomUUID(),student:s.id,listing:l.id,company:l.company,profile:{...window.BridgewayLocal.profile('student:'+s.id)},skills:[...window.BridgewayJourney.skills(s.id)],answers:answers.map(({question,input})=>({question,answer:input.value.trim()})),status:'Pending',at:new Date().toISOString()});C.commit(`${s.name} applied to ${l.title}`);d.close();document.querySelectorAll('.cycle-dialog[open]').forEach(open=>open.close());renderApplications();render();flyApplication().then(()=>{window.switchTab('tab-applications');C.say('Pending application added to this workspace.');});});}
+      const cv=field('CV · PDF or DOCX, up to 5 MB','','file');cv.input.accept='.pdf,.docx';const cvState=E('p',window.BridgewayCV.read()?.name||'No CV selected.','cycle-muted');cvState.setAttribute('role','status');content.append(cv.wrap,cvState);cv.input.addEventListener('change',()=>{const f=cv.input.files[0];cvState.textContent=f?`${f.name} · ${Math.ceil(f.size/1024)} KB · Metadata only`:'No CV selected.';});const confirm=E('button','Confirm application','cycle-button is-primary');confirm.type='submit';content.append(confirm);const d=C.dialog('Apply to the host company',content);content.addEventListener('submit',ev=>{ev.preventDefault();if(answers.some(a=>!a.input.value.trim())){const empty=answers.find(a=>!a.input.value.trim());empty.input.setCustomValidity('Answer this question before applying.');empty.input.reportValidity();empty.input.addEventListener('input',()=>empty.input.setCustomValidity(''),{once:true});return;}const f=cv.input.files[0];if(f&&(!/\.(pdf|docx)$/i.test(f.name)||!f.size||f.size>5*1024*1024)){cvState.textContent='Choose a non-empty PDF or DOCX up to 5 MB.';return;}if(!f&&!window.BridgewayCV.read()){cvState.textContent='Select a CV before applying.';cv.input.focus();return;}if(f)window.BridgewayCV.set(f);if(!H.eligibility(l,s).ok){cvState.textContent=H.eligibility(l,s).reasons.join(" ");return;}C.state.applications.push({schedule:structuredClone(H.schedule(l)),requirement:structuredClone(H.requirement(s.college)),id:crypto.randomUUID(),student:s.id,listing:l.id,company:l.company,profile:{...window.BridgewayLocal.profile('student:'+s.id)},skills:[...window.BridgewayJourney.skills(s.id)],answers:answers.map(({question,input})=>({question,answer:input.value.trim()})),status:'Pending',at:new Date().toISOString()});C.commit(`${s.name} applied to ${l.title}`);d.close();document.querySelectorAll('.cycle-dialog[open]').forEach(open=>open.close());renderApplications();render();flyApplication().then(()=>{window.switchTab('tab-applications');C.say('Pending application added to this workspace.');});});}
 
     const discovery=window.BridgewayOpportunityDeck(scene,{C,roleFit,applyAction,placed});
     const applicationCount=tabs.querySelector('.deck-application-count');
@@ -54,18 +53,26 @@
       rows.forEach(row=>{
         const cells=row.cells;if(cells.length<6)return;
         const state=cells[4].textContent.trim(),item=E('article',null,'studio-application');
-        const mark=E('span','',`studio-application-mark ${/accepted|placed|completed/i.test(state)?'is-good':''}`);
+        const mark=E('span','',`studio-application-mark ${/offer received|active training|completed/i.test(state)?'is-good':''}`);
         const info=A(E('div'),E('h2',cells[1].textContent.trim()),E('p',cells[0].firstElementChild?.textContent.trim()||cells[0].textContent.trim()),E('small',row.dataset.recordContext));
         const action=E('div',null,'studio-application-actions');action.append(status(state));
-        const original=cells[5].querySelector('button');
-        if(original){const withdraw=B('Withdraw application',()=>original.click());withdraw.dataset.confirmation='custom';action.append(withdraw);}
+        const application=C.state.applications.find(a=>a.id===row.dataset.cycleApplication),listing=C.state.listings.find(item=>item.id===application?.listing);
+        if(application?.status==='Accepted'){
+          const accept=B('Accept offer',()=>{
+            const content=E('div');content.append(E('p',`${listing?.title||'Internship'} at ${C.org(application.company)}`),E('p','Accepting starts your training now and closes your other pending or accepted applications.','cycle-muted'));
+            const confirmation=C.dialog('Accept this internship offer?',content),confirm=B('Accept offer and start training',()=>{if(C.acceptOffer(application)){confirmation.close();renderApplications();render();window.switchTab('tab-progress');C.say('Your internship is active. Your college will be alerted if an academic supervisor is missing.');}},true);
+            content.append(A(E('div',null,'cycle-actions'),B('Keep reviewing offers',()=>confirmation.close()),confirm));confirm.focus();
+          },true);action.append(accept);
+        }else{
+          const original=cells[5].querySelector('button');
+          if(original){const withdraw=B('Withdraw application',()=>original.click());withdraw.dataset.confirmation='custom';action.append(withdraw);}
+        }
         item.append(mark,info,action);
-        const application=C.state.applications.find(a=>a.id===row.dataset.cycleApplication);
         if(application?.closedReason)item.append(E('p',application.closedReason,'cycle-muted'));if(application?.answers?.length)item.append(B('View application answers',()=>{const body=E('div');application.answers.forEach(a=>body.append(E('h3',a.question),E('p',a.answer)));C.dialog('Your application answers',body);}));
         if(application?.interview){const interview=C.interviews?.card(application);if(interview)item.append(interview);}
         records.append(item);
       });
-      if(!rows.length)records.append(A(E('div',null,'studio-empty'),E('h2','Your first opportunity is waiting.'),E('p','Explore internships and apply to a role that fits your interests.'),B('Explore internships',()=>window.switchTab('tab-opportunities'),true)));
+      if(!rows.length)records.append(A(E('div',null,'studio-empty'),E('h2','Your first opportunity is waiting.'),E('p','Browse opportunities and apply to a role that fits your interests.'),B('Browse opportunities',()=>window.switchTab('tab-opportunities'),true)));
     }
     function renderApplications(){
       const table=document.getElementById('studentApplicationsTable');
@@ -76,7 +83,8 @@
         const row=E('tr');row.dataset.cycleApplication=record.id;
         const applied=record.at&&Number.isFinite(Date.parse(record.at))?new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Amman'}).format(new Date(record.at)):null;
         row.dataset.recordContext=applied?'Applied '+applied:'Application date not recorded';
-        row.append(A(E('td'),E('div',C.org(record.company))),E('td',listing?.title||record.title||'Internship listing unavailable'),E('td',listing?.location||''),E('td',listing?.deadline||'Not specified'),A(E('td'),status(record.status==='Placed'?'Accepted':record.status)));
+        const displayStatus=record.status==='Accepted'?'Offer received':record.status==='Placed'?'Active training':record.status;
+        row.append(A(E('td'),E('div',C.org(record.company))),E('td',listing?.title||record.title||'Internship listing unavailable'),E('td',listing?.location||''),E('td',listing?.deadline||'Not specified'),A(E('td'),status(displayStatus)));
         const actions=E('td');
         if(record.status==='Pending'){const withdraw=B('Withdraw application',()=>{
           const content=E('div');content.append(E('p',`${listing?.title||record.title||'Internship'} at ${C.org(record.company)}`),E('p','Withdraw this pending application? You can apply again while the role is open.'));
@@ -88,7 +96,7 @@
       });
       applicationCards();
     }
-    renderApplications();document.addEventListener('bridgeway:cycle-change',renderApplications);new MutationObserver(applicationCards).observe(document.getElementById('studentApplicationsTable'),{childList:true,subtree:true});
+    renderApplications();document.addEventListener('bridgeway:cycle-change',()=>{renderApplications();render();});new MutationObserver(applicationCards).observe(document.getElementById('studentApplicationsTable'),{childList:true,subtree:true});
     tabs.querySelectorAll('[data-studio-tab]').forEach(b=>b.setAttribute('aria-current',document.getElementById(b.dataset.studioTab)?.classList.contains('is-active')?'page':'false'));
     if(!location.hash&&C.state.plans[s.id]&&placed)window.switchTab('tab-progress');
     // The former sidebar remains in the DOM for existing navigation and profile handlers.

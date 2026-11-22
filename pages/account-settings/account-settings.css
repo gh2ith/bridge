@@ -58,7 +58,7 @@
 #page-account-settings.platform-rework .bw-company-content > [data-style="s1"] { max-width: 1200px !important; grid-template-columns: 280px minmax(0,1fr); gap: 28px 32px; margin-inline: auto; }
 #page-account-settings.platform-rework .bw-page-header { grid-column: 1 / -1; margin: 28px 0 4px; }
 #page-account-settings.platform-rework .bw-page-header h1 { font-size: 32px !important; line-height: 1.2 !important; }
-#page-account-settings.platform-rework .settings-identity { grid-column: 1 !important; grid-row: 2 / span 2; position: sticky; top: 28px; }
+#page-account-settings.platform-rework .settings-identity { grid-column: 1 !important; grid-row: 1 / span 2; position: sticky; top: 28px; }
 #page-account-settings.platform-rework :is(.settings-security,.settings-preferences) { grid-column: 2; padding: 32px; }
 #page-account-settings.platform-rework .settings-identity [data-style="s7"] { grid-template-columns: minmax(0,1fr); gap: 24px; }
 #page-account-settings.platform-rework .settings-identity [data-style="s8"] { padding: 0; border: 0; background: transparent; gap: 10px; flex-direction: column; align-items: flex-start; overflow-wrap: anywhere; }

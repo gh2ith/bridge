@@ -1,92 +1,207 @@
-/* Continuous gallery: each role keeps its own card throughout the spring motion. */
+/* Student opportunities: searchable list and optional tactile flip-card deck. */
 (() => {
   'use strict';
-  window.BridgewayOpportunityDeck=(host,{C,roleFit,applyAction,placed})=>{
-    const {E,A,B}=C,reduced=matchMedia('(prefers-reduced-motion: reduce)');
-    host.className='opportunity-gallery';
-    const gallery=E('section',null,'role-gallery'),stage=E('div',null,'gallery-stage'),track=E('div',null,'gallery-track');
-    stage.tabIndex=0;stage.setAttribute('role','region');stage.setAttribute('aria-label','Internship cards. Drag or use left and right arrow keys. Up arrow opens role details.');
-    const heading=A(E('div',null,'gallery-heading'),E('span','Featured roles'),E('span','','gallery-count'));
-    stage.append(track);
-    const prev=B('←',()=>choose(index-1)),next=B('→',()=>choose(index+1)),flip=B('See the eight-week journey',()=>flipCard());
-    prev.setAttribute('aria-label','Previous role');next.setAttribute('aria-label','Next role');flip.setAttribute('aria-pressed','false');
-    const picks=E('nav',null,'gallery-index');picks.setAttribute('aria-label','Select an internship');
-    gallery.append(heading,stage,A(E('div',null,'gallery-controls'),prev,flip,next),E('p','Browse the hand. Select a card, or flick it upward to open the role.','gallery-hint'),picks);
-    const dossier=E('section',null,'gallery-dossier');dossier.setAttribute('aria-label','Selected internship');
-    const announcement=E('p','','gallery-announcement');announcement.setAttribute('role','status');host.append(gallery,dossier,announcement);
-    const catalog=E('section',null,'role-catalog'),catalogGrid=E('div',null,'role-catalog-grid'),catalogCount=E('p','','cycle-muted');catalogCount.setAttribute('role','status');
-    const search=E('input');search.type='search';search.placeholder='Role, company, or skill';search.setAttribute('aria-label','Search all internships');
-    const searchField=A(E('label',null,'role-catalog-search'),E('span','Search internships'),search);
-    const noMatches=A(E('div',null,'role-catalog-empty'),E('h3','No internships match your search.'),E('p','Try another role, company, or skill.','cycle-muted'),B('Clear search',()=>{search.value='';visible=12;renderCatalog();search.focus();}));noMatches.hidden=true;
-    search.addEventListener('input',()=>{visible=12;renderCatalog();});
-    const more=B('Load more internships',()=>{const first=visible;visible+=12;renderCatalog();catalogGrid.children[first]?.querySelector('button')?.focus({preventScroll:true});});
-    catalog.tabIndex=-1;
-    const browse=B('Browse all internships',()=>{catalog.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'});catalog.focus({preventScroll:true});});browse.classList.add('gallery-browse-all');gallery.append(browse);
-    catalog.append(A(E('header',null,'role-catalog-heading'),A(E('div'),E('h2','All internships'),E('p','Browse every role. Open the details without losing your place.','cycle-muted')),catalogCount),searchField,catalogGrid,noMatches,more);host.append(catalog);
-    let allRoles=[],visible=12;
-    function openRole(l){const panel=E('section',null,'gallery-dossier');readRole(l,panel);C.dialog('Internship details',panel);}
-    function renderCatalog(){
-      const query=search.value?.trim().toLowerCase()||'',matches=allRoles.filter(l=>`${l.title} ${l.skills} ${C.org(l.company)}`.toLowerCase().includes(query));
-      catalogGrid.replaceChildren();matches.slice(0,visible).forEach(l=>{
-        const card=E('article',null,'role-catalog-card'),open=B(l.title,()=>openRole(l));
-        card.append(E('p',C.org(l.company),'role-catalog-company'),A(E('h3'),open),E('p',l.location,'cycle-muted'));
-        const skills=E('div',null,'studio-skills');l.skills.split(',').slice(0,4).forEach(s=>skills.append(E('span',s.trim())));card.append(skills,A(E('footer'),E('span',`${l.capacity} ${Number(l.capacity)===1?'seat':'seats'}`,'role-seat-count'),E('span',`Deadline: ${C.date(l.deadline)}`,'role-deadline')));catalogGrid.append(card);
+  window.BridgewayOpportunityDeck = (host, {C, roleFit, applyAction, placed}) => {
+    const {E, A, B} = C, reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    host.className = 'opportunity-listings';
+    const catalog = E('section', null, 'role-catalog');
+    catalog.setAttribute('aria-label', 'Listed internship opportunities');
+    const grid = E('div', null, 'role-catalog-grid');
+    const count = E('p', '', 'opportunity-result-count');
+    count.setAttribute('role', 'status');
+    count.setAttribute('aria-live', 'polite');
+    const search = E('input');
+    search.type = 'search';
+    search.placeholder = 'Role, company, or skill';
+    search.id = 'opportunitySearch';
+    const searchIcon = E('i', null, 'bi bi-search');searchIcon.setAttribute('aria-hidden', 'true');
+    const searchControl = A(E('div', null, 'opportunity-search-control'), searchIcon, search);
+    const searchField = A(E('label', null, 'opportunity-filter opportunity-filter--search'), E('span', 'Search opportunities'), searchControl);
+    const company = E('select');
+    company.id = 'opportunityCompany';
+    const companyField = A(E('label', null, 'opportunity-filter'), E('span', 'Company'), company);
+    const sort = E('select');
+    sort.id = 'opportunitySort';
+    [['title', 'A to Z'], ['deadline', 'Soonest']].forEach(([value, text]) => {
+      const option = E('option', text);option.value = value;sort.append(option);
+    });
+    const sortField = A(E('label', null, 'opportunity-filter'), E('span', 'Sort by'), sort);
+    const reset = B('Clear filters', () => {
+      search.value = '';company.value = '';visible = 12;renderCatalog();search.focus();
+    });
+    reset.classList.add('opportunity-clear');
+    const listView = B('List', () => setView('list'));
+    const flipView = B('Flip cards', () => setView('deck', true));
+    const flipViewIcon = E('i', null, 'bi bi-layers');flipViewIcon.setAttribute('aria-hidden', 'true');flipView.prepend(flipViewIcon);
+    const viewSwitch = A(E('div', null, 'opportunity-view-toggle'), listView, flipView);
+    viewSwitch.setAttribute('role', 'group');viewSwitch.setAttribute('aria-label', 'Choose opportunity view');
+    const tools = A(E('div', null, 'opportunity-filters'), searchField, companyField, sortField);
+    tools.setAttribute('aria-label', 'Filter opportunities');
+    const summaryActions = A(E('div', null, 'opportunity-result-actions'), reset, viewSwitch);
+    const summary = A(E('div', null, 'opportunity-results'), count, summaryActions);
+    const empty = A(E('div', null, 'opportunity-empty'), E('h2'), E('p'));
+    const more = B('Load more opportunities', () => {
+      const first = visible;visible += 12;renderCatalog();
+      grid.children[first]?.querySelector('button')?.focus({preventScroll:true});
+    });
+    const deck = E('section', null, 'opportunity-flip-view role-gallery');
+    deck.setAttribute('aria-label', 'Flip-card opportunity browser');
+    const deckHeading = A(E('div', null, 'gallery-heading'), E('span', 'Opportunity cards'), E('span', '', 'gallery-count'));
+    const stage = E('div', null, 'gallery-stage'), track = E('div', null, 'gallery-track');
+    stage.tabIndex = 0;stage.setAttribute('role', 'region');stage.setAttribute('aria-label', 'Opportunity cards. Use left and right arrows to browse. Press Enter to flip the selected card.');stage.append(track);
+    const previous = B('←', () => chooseDeck(deckIndex - 1)), next = B('→', () => chooseDeck(deckIndex + 1));
+    previous.setAttribute('aria-label', 'Previous opportunity');next.setAttribute('aria-label', 'Next opportunity');
+    const flip = B('See the 8-week plan', () => flipCard());flip.setAttribute('aria-pressed', 'false');
+    const details = B('View internship', () => deckRoles[deckIndex] && openRole(deckRoles[deckIndex]));details.classList.add('is-primary');
+    const deckNavigation = A(E('div', null, 'opportunity-flip-navigation'), previous, flip, next);
+    const deckControls = A(E('div', null, 'opportunity-flip-controls'), deckNavigation, details);
+    const deckHint = E('p', 'Select the card to flip it. Use the arrows to browse.', 'gallery-hint');
+    const announcement = E('p', '', 'gallery-announcement');announcement.setAttribute('role', 'status');announcement.setAttribute('aria-live', 'polite');
+    deck.append(deckHeading, stage, deckControls, deckHint, announcement);deck.hidden = true;
+    catalog.append(tools, summary, grid, deck, empty, more);host.append(catalog);
+    let allRoles = [], visible = 12, deckRoles = [], deckCards = [], deckIndex = 0;
+    let currentView = (() => {try{return localStorage.getItem('bridgeway:opportunity-view') === 'deck' ? 'deck' : 'list';}catch{return 'list';}})();
+    const skillsFor = listing => String(listing.skills || '').split(',').map(skill => skill.trim()).filter(Boolean);
+    const date = value => value && Number.isFinite(Date.parse(value)) ? C.date(value) : 'Not specified';
+    const applicationFor = listing => C.state.applications.find(record => record.student === window.BridgewayStudent.current().id && record.listing === listing.id && record.status !== 'Withdrawn');
+    const plans = {
+      software: ['Meet the team and tools', 'Understand the architecture', 'Build the foundations', 'Develop a feature', 'Connect the services', 'Test and improve', 'Prepare the delivery', 'Present your work'],
+      cloud: ['Cloud foundations', 'Linux and networking', 'Containers', 'Delivery pipelines', 'Infrastructure as code', 'Monitoring and reliability', 'Deployment practice', 'Delivery and handover']
+    };
+    const syllabus = listing => window.BridgewayTrainingHours.schedule(listing).map(week=>`${week.title} · ${week.hours} h`);
+    const planNote = listing => 'Company-provided weekly schedule';
+    function setView(view, moveFocus = false) {
+      currentView = view === 'deck' ? 'deck' : 'list';
+      try{localStorage.setItem('bridgeway:opportunity-view', currentView);}catch{}
+      listView.setAttribute('aria-pressed', String(currentView === 'list'));
+      flipView.setAttribute('aria-pressed', String(currentView === 'deck'));
+      renderCatalog();
+      if(moveFocus && currentView === 'deck' && deckRoles.length)requestAnimationFrame(() => stage.focus({preventScroll:true}));
+    }
+    function paintDeck() {
+      const spacing = Math.min(stage.clientWidth >= 1200 ? 150 : 116, stage.clientWidth * .18);
+      deckCards.forEach((card, index) => {
+        const distance = index - deckIndex, absolute = Math.abs(distance), near = Math.min(absolute, 2), selected = index === deckIndex;
+        card.node.style.transform = `translate3d(calc(-50% + ${distance * spacing}px),${near * 13 - (selected ? 16 : 0)}px,${-near * 50}px) rotateY(${-Math.max(-1, Math.min(1, distance)) * 8}deg) rotateZ(${Math.max(-2, Math.min(2, distance)) * 9}deg) scale(${1 - near * .045})`;
+        card.node.style.zIndex = String(20 - Math.round(absolute * 4));card.node.style.opacity = String(Math.max(0, 1 - Math.max(0, absolute - 2) * 2));
+        card.node.style.pointerEvents = absolute > 2.2 ? 'none' : 'auto';card.node.classList.toggle('is-selected', selected);card.node.setAttribute('aria-pressed', String(selected));card.node.tabIndex = selected ? 0 : -1;
       });
-      catalogCount.textContent=`Showing ${Math.min(visible,matches.length)} of ${matches.length} roles`;more.hidden=visible>=matches.length;noMatches.hidden=!!matches.length;
     }
-    const plans={software:['Meet the team & tools','Understand the architecture','Build the foundations','Develop a feature','Connect the services','Test & improve','Prepare the delivery','Present your work'],cloud:['Cloud foundations','Linux & networking','Containers','Delivery pipelines','Infrastructure as code','Monitoring & reliability','Deployment practice','Delivery & handover']};
-    let roles=[],cards=[],index=0,selectedId=null,position=0,velocity=0,frame=0,last=0,drag=null,ignoreClick=false,entry=1;
-    const syllabus=l=>Array.isArray(l.syllabus)&&l.syllabus.length===8?l.syllabus.map(w=>typeof w==='string'?w:w.title):plans[l.category]||plans.software;
-    const planNote=l=>Array.isArray(l.syllabus)&&l.syllabus.length===8?'Company-provided curriculum':'Learning outline · Your company sets the training plan after placement.';
-    function paint(){
-      const spacing=Math.min(116,stage.clientWidth*.18);
-      cards.forEach((card,i)=>{
-        const d=i-position,abs=Math.abs(d),near=Math.min(abs,2),selected=i===index;
-        card.node.style.transform=`translate3d(calc(-50% + ${d*spacing}px),${near*14-18*Math.max(0,1-abs)+(1-entry)*(100+i*16)}px,${-near*50}px) rotateY(${-Math.max(-1,Math.min(1,d))*8}deg) rotateZ(${Math.max(-2,Math.min(2,d))*10}deg) scale(${1-near*.045})`;
-        card.node.style.zIndex=String(20-Math.round(abs*4));card.node.style.opacity=String(Math.max(0,1-Math.max(0,abs-2)*2)*entry);
-        card.node.style.pointerEvents=abs>2.2?'none':'auto';card.node.classList.toggle('is-selected',selected);card.node.setAttribute('aria-pressed',String(selected));card.node.tabIndex=selected?0:-1;
+    function flipCard(forceFront = false) {
+      const card = deckCards[deckIndex];if(!card)return;
+      card.flipped = forceFront ? false : !card.flipped;card.inner.classList.toggle('is-flipped', card.flipped);
+      card.front.setAttribute('aria-hidden', String(card.flipped));card.back.setAttribute('aria-hidden', String(!card.flipped));
+      flip.setAttribute('aria-pressed', String(card.flipped));flip.textContent = card.flipped ? 'Back to opportunity' : 'See the 8-week plan';
+      card.node.setAttribute('aria-label', `${card.flipped ? 'Training plan for' : 'Opportunity'} ${card.listing.title}. Press Enter to ${card.flipped ? 'return to the opportunity' : 'see the 8-week plan'}.`);
+    }
+    function chooseDeck(nextIndex) {
+      if(!deckRoles.length)return;
+      deckIndex = Math.max(0, Math.min(nextIndex, deckRoles.length - 1));
+      deckCards.forEach(card => {card.flipped = false;card.inner.classList.remove('is-flipped');card.front.setAttribute('aria-hidden', 'false');card.back.setAttribute('aria-hidden', 'true');});
+      flip.textContent = 'See the 8-week plan';flip.setAttribute('aria-pressed', 'false');previous.disabled = deckIndex === 0;next.disabled = deckIndex === deckRoles.length - 1;
+      deckHeading.lastChild.textContent = `${deckIndex + 1} of ${deckRoles.length}`;announcement.textContent = `${deckRoles[deckIndex].title}, ${deckIndex + 1} of ${deckRoles.length}`;
+      deckCards[deckIndex]?.node.setAttribute('aria-label', `Opportunity ${deckRoles[deckIndex].title}. Press Enter to see the 8-week plan.`);paintDeck();
+    }
+    function makeDeckCard(listing, index) {
+      const node = E('article', null, 'gallery-card');node.setAttribute('role', 'button');node.setAttribute('aria-label', `Opportunity ${listing.title}. Select this card to view it.`);node.dataset.family = listing.category;
+      node.style.setProperty('--card-color', ({'company-1':'#2052c4','company-2':'#5442a6','company-3':'#086c72'})[listing.company] || '#2052c4');
+      const inner = E('div', null, 'gallery-card-inner'), front = E('div', null, 'gallery-card-front'), back = E('div', null, 'gallery-card-back');
+      const companyName = C.org(listing.company), mark = E('span', companyName.split(' ').map(value => value[0]).slice(0, 2).join(''), 'gallery-company-mark');
+      const header = A(E('header'), mark, E('span', companyName));
+      const application = applicationFor(listing);
+      if(application)header.append(E('span', application.status === 'Accepted' ? 'Offer received' : `Application ${String(application.status).toLowerCase()}`, 'gallery-card-application'));
+      front.append(header);
+      const art = E('div', null, 'gallery-art');art.setAttribute('aria-hidden', 'true');for(let n = 0; n < 4; n += 1)art.append(E('span'));art.append(E('i', null, listing.category === 'cloud' ? 'bi bi-cloud' : 'bi bi-code-slash'));
+      front.append(art, E('p', listing.categoryLabel || (listing.category === 'cloud' ? 'Cloud and infrastructure' : 'Software and technology'), 'gallery-family'), E('h2', listing.title), E('p', listing.location || 'Location not specified', 'gallery-location'));
+      const tags = E('div', null, 'gallery-tags');skillsFor(listing).slice(0, 3).forEach(skill => tags.append(E('span', skill)));front.append(tags, A(E('footer'), E('span', date(listing.deadline)), E('span', `${listing.capacity} ${Number(listing.capacity) === 1 ? 'place' : 'places'}`, 'role-seat-count')));
+      back.append(E('p', 'Your 8-week plan'), E('h2', 'From first day to final delivery.'), E('small', planNote(listing)));
+      const weeks = E('ol');syllabus(listing).forEach(week => weeks.append(E('li', week)));back.append(weeks);back.setAttribute('aria-hidden', 'true');inner.append(front, back);node.append(inner);
+      node.addEventListener('click', () => index === deckIndex ? flipCard() : chooseDeck(index));
+      node.addEventListener('keydown', event => {if(event.key === 'Enter' || event.key === ' '){event.preventDefault();event.stopPropagation();index === deckIndex ? flipCard() : chooseDeck(index);}});
+      return {node, inner, front, back, listing, flipped:false};
+    }
+    function renderDeck(listings) {
+      const selectedId = deckRoles[deckIndex]?.id;deckRoles = listings;deckCards = deckRoles.map(makeDeckCard);track.replaceChildren(...deckCards.map(card => card.node));
+      deckIndex = Math.max(0, deckRoles.findIndex(listing => listing.id === selectedId));chooseDeck(deckIndex);
+    }
+    stage.addEventListener('keydown', event => {
+      if(event.key === 'ArrowLeft' || event.key === 'ArrowRight'){event.preventDefault();chooseDeck(deckIndex + (event.key === 'ArrowRight' ? 1 : -1));}
+      else if(event.key === 'Enter' || event.key === ' '){event.preventDefault();flipCard();}
+      else if(event.key === 'ArrowUp' && deckRoles[deckIndex]){event.preventDefault();openRole(deckRoles[deckIndex]);}
+      else if(event.key === 'Escape' && deckCards[deckIndex]?.flipped){event.preventDefault();flipCard(true);}
+    });
+    new ResizeObserver(paintDeck).observe(stage);
+    function openRole(listing) {
+      const body = E('section', null, 'gallery-dossier opportunity-details');
+      body.append(E('h3', listing.title), E('p', `${C.org(listing.company)}, ${listing.location || 'Location not specified'}`, 'gallery-detail-company'));
+      const facts = E('dl', null, 'gallery-facts');
+      [['Duration', window.BridgewayTrainingHours.schedule(listing).length+' weeks'], ['Planned hours', window.BridgewayTrainingHours.total(window.BridgewayTrainingHours.schedule(listing))+' hours'], ['Application deadline', date(listing.deadline)], ['Listed places', String(listing.capacity)]].forEach(([label, value]) => facts.append(A(E('div'), E('dt', label), E('dd', value))));
+      body.append(facts, A(E('section', null, 'gallery-description'), E('h3', 'About this internship'), E('p', listing.description || 'Contact the company for more information.')));
+      const skills = E('div', null, 'studio-skills');skillsFor(listing).forEach(skill => skills.append(E('span', skill)));
+      if(skills.childElementCount)body.append(A(E('section'), E('h3', 'Skills and requirements'), skills));
+      if(listing.prerequisites?.length) {
+        const requirements = E('ul');listing.prerequisites.forEach(text => requirements.append(E('li', text)));
+        body.append(A(E('section'), E('h3', 'Prerequisites'), requirements));
+      }
+      if(listing.questions?.length)body.append(E('p', `The company asks ${listing.questions.length} application ${listing.questions.length === 1 ? 'question' : 'questions'}. You can answer when you apply.`, 'cycle-muted'));
+      body.append(roleFit(listing, true));
+      const eligibility=window.BridgewayTrainingHours.eligibility(listing,window.BridgewayStudent.current());body.append(E('p',eligibility.ok?'Meets your college’s training requirements':eligibility.reasons.join(' '),'cycle-muted'));const scheduleList=E('ol');window.BridgewayTrainingHours.schedule(listing).forEach((w,i)=>scheduleList.append(E('li',`Week ${i+1}: ${w.title} · ${w.hours} hours`)));const scheduleDetails=E('details');scheduleDetails.append(E('summary','Weekly schedule'),scheduleList);body.append(scheduleDetails);
+      const action = placed ? B('Continue my training', () => {body.closest('dialog')?.close();window.switchTab('tab-progress');}, true) : applyAction(listing);
+      body.append(A(E('footer', null, 'gallery-detail-footer'), action, E('p', placed ? 'You have an active internship. You can still browse these listings.' : 'Applying creates a pending application. The company makes the hiring decision.')));
+      C.dialog('Internship details', body);
+    }
+    function renderCatalog() {
+      const query = search.value.trim().toLocaleLowerCase();
+      const filtered = allRoles.filter(listing => (!company.value || listing.company === company.value) && `${listing.title} ${listing.skills || ''} ${C.org(listing.company)} ${listing.location || ''}`.toLocaleLowerCase().includes(query));
+      filtered.sort((a, b) => sort.value === 'deadline' ? String(a.deadline || '9999').localeCompare(String(b.deadline || '9999')) || a.title.localeCompare(b.title) : a.title.localeCompare(b.title));
+      grid.replaceChildren();
+      filtered.slice(0, visible).forEach(listing => {
+        const card = E('article', null, 'role-catalog-card');
+        const application = applicationFor(listing);
+        const heading = E('div', null, 'opportunity-card-heading');
+        const identity = A(E('div'), E('h2', listing.title, 'opportunity-title'), E('p', C.org(listing.company), 'role-catalog-company'));
+        heading.append(identity);
+        if(application){
+          const label = application.status === 'Accepted' ? 'Offer received' : application.status === 'Placed' ? 'Training active' : `Application ${String(application.status).toLowerCase()}`;
+          const state = E('span', label, 'opportunity-card-status');
+          if(['Accepted','Placed'].includes(application.status))state.classList.add('is-positive');
+          heading.append(state);
+        }
+        const meta = E('div', null, 'role-catalog-meta');
+        [['geo-alt', listing.location || 'Location not specified'], ['people', `${listing.capacity} ${Number(listing.capacity) === 1 ? 'place' : 'places'}`], ['calendar-event', listing.deadline ? `Apply by ${date(listing.deadline)}` : 'Deadline not specified']].forEach(([name, text]) => {
+          const item = E('span', text), icon = E('i', null, 'bi bi-' + name);icon.setAttribute('aria-hidden', 'true');item.prepend(icon);meta.append(item);
+        });
+        card.append(heading, meta, E('p', listing.description || 'View the internship details for requirements and application information.', 'role-catalog-description'));
+        const skills = E('div', null, 'studio-skills');skills.setAttribute('aria-label', 'Skills');skillsFor(listing).slice(0, 4).forEach(skill => skills.append(E('span', skill)));
+        const open = B('View internship', () => openRole(listing));
+        open.className = 'opportunity-card-action';
+        open.setAttribute('aria-label', `View ${listing.title} at ${C.org(listing.company)}`);
+        card.append(A(E('footer'), skills, open));grid.append(card);
       });
+      renderDeck(filtered);
+      const noun = filtered.length === 1 ? 'opportunity' : 'opportunities';
+      count.textContent = `Showing ${currentView === 'deck' ? filtered.length : Math.min(visible, filtered.length)} of ${filtered.length} ${noun}`;
+      const hasFilters = Boolean(query || company.value);
+      listView.setAttribute('aria-pressed', String(currentView === 'list'));flipView.setAttribute('aria-pressed', String(currentView === 'deck'));
+      grid.hidden = currentView !== 'list' || !filtered.length;deck.hidden = currentView !== 'deck' || !filtered.length;
+      reset.hidden = !hasFilters;more.hidden = currentView !== 'list' || visible >= filtered.length;empty.hidden = filtered.length > 0;
+      empty.firstChild.textContent = allRoles.length ? 'No opportunities match your filters' : 'No opportunities available yet';
+      empty.lastChild.textContent = allRoles.length ? 'Try a different role, company, or skill, or clear your filters.' : 'Published internships available to your college will appear here. Check again later.';
     }
-    function tick(t){const dt=last?Math.min((t-last)/1000,.032):1/60;last=t;
-      if(!drag){velocity+=(155*(index-position)-23*velocity)*dt;position+=velocity*dt;}
-      entry=Math.min(1,entry+dt*2.3);paint();
-      if(entry<1||(!drag&&(Math.abs(index-position)+Math.abs(velocity)>.001)))frame=requestAnimationFrame(tick);
-      else{frame=0;last=0;if(!drag){position=index;velocity=0;paint();}}
-    }
-    function wake(){if(reduced.matches){position=index;entry=1;paint();return;}if(!frame)frame=requestAnimationFrame(tick);}
-    function flipCard(){const card=cards[index];if(!card)return;card.flipped=!card.flipped;card.inner.classList.toggle('is-flipped',card.flipped);card.front.setAttribute('aria-hidden',String(card.flipped));card.back.setAttribute('aria-hidden',String(!card.flipped));flip.setAttribute('aria-pressed',String(card.flipped));flip.textContent=card.flipped?'Back to the role':'See the eight-week journey';}
-    function makeCard(l,i){
-      const node=E('article',null,'gallery-card');node.setAttribute('role','button');node.setAttribute('aria-label',`Select ${l.title} at ${C.org(l.company)}`);
-      const inner=E('div',null,'gallery-card-inner'),front=E('div',null,'gallery-card-front'),back=E('div',null,'gallery-card-back');
-      node.dataset.family=l.category;node.style.setProperty('--card-color',({'company-1':'#2052c4','company-2':'#5442a6','company-3':'#086c72'})[l.company]||'#2052c4');
-      const company=C.org(l.company),mark=E('span',company.split(' ').map(v=>v[0]).slice(0,2).join(''),'gallery-company-mark');front.append(A(E('header'),mark,E('span',company)));
-      const art=E('div',null,'gallery-art');art.setAttribute('aria-hidden','true');for(let n=0;n<4;n++)art.append(E('span'));art.append(E('i',null,l.category==='cloud'?'bi bi-cloud':'bi bi-code-slash'));
-      front.append(art,E('p',l.categoryLabel||(l.category==='cloud'?'Cloud & infrastructure':'Software & technology'),'gallery-family'),E('h2',l.title),E('p',l.location,'gallery-location'));
-      const tags=E('div',null,'gallery-tags');l.skills.split(',').slice(0,3).forEach(s=>tags.append(E('span',s.trim())));front.append(tags,A(E('footer'),E('span','8 weeks to build something'),E('span',`${l.capacity} ${Number(l.capacity)===1?'seat':'seats'}`,'role-seat-count')));
-      back.append(E('p','Your learning journey'),E('h2','From first day to final delivery.'),E('small',planNote(l)));const weeks=E('ol');syllabus(l).forEach(w=>weeks.append(E('li',w)));back.append(weeks);back.setAttribute('aria-hidden','true');inner.append(front,back);node.append(inner);
-      node.addEventListener('click',()=>{if(ignoreClick)return;if(i!==index)choose(i);else flipCard();});
-      node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(i!==index)choose(i);else flipCard();}});
-      return {node,inner,front,back,flipped:false};
-    }
-    function readRole(l,dossierTarget=dossier){
-      const dossier=dossierTarget;
-      dossier.replaceChildren();dossier.append(A(E('header',null,'gallery-detail-head'),E('span','Inside this role'),E('span','Platform approved','gallery-approved')),E('h2',l.title),E('p',`${C.org(l.company)} · ${l.location}`,'gallery-detail-company'));
-      const facts=E('dl',null,'gallery-facts');[['Duration','8 weeks'],['Commitment','15 h / week'],['Application deadline',C.date(l.deadline)],['Seats',String(l.capacity)]].forEach(([k,v])=>facts.append(A(E('div'),E('dt',k),E('dd',v))));dossier.append(roleFit(l),facts,A(E('section',null,'gallery-description'),E('h3','The work'),E('p',l.description)));
-      const skills=E('div',null,'studio-skills');l.skills.split(',').forEach(t=>skills.append(E('span',t.trim())));dossier.append(A(E('section'),E('h3','What you’ll bring'),skills));
-      if(l.prerequisites?.length){const requirements=E('ul');l.prerequisites.forEach(text=>requirements.append(E('li',text)));dossier.append(A(E('section'),E('h3','Prerequisites'),requirements));}
-      const action=placed?B('Continue my training',()=>{dossier.closest('dialog')?.close();window.switchTab('tab-progress');},true):applyAction(l);dossier.append(A(E('footer',null,'gallery-detail-footer'),action,E('p',placed?'You have a placement. These opportunities are available to browse.':'Applying creates a pending application. The company makes the hiring decision.')));
-      if(!reduced.matches)dossier.animate([{opacity:.25,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:260,easing:'ease-out'});
-    }
-    function choose(n){if(!roles.length)return;index=Math.max(0,Math.min(n,roles.length-1));selectedId=roles[index].id;
-      cards.forEach(c=>{c.flipped=false;c.inner.classList.remove('is-flipped');c.front.setAttribute('aria-hidden','false');c.back.setAttribute('aria-hidden','true');});flip.textContent='See the eight-week journey';flip.setAttribute('aria-pressed','false');prev.disabled=index===0;next.disabled=index===roles.length-1;heading.lastChild.textContent=`${index+1} of ${roles.length}`;
-      picks.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));readRole(roles[index]);announcement.textContent=`${roles[index].title}, ${index+1} of ${roles.length}`;wake();
-    }
-    stage.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();choose(index+(e.key==='ArrowRight'?1:-1));}else if(e.key==='ArrowUp'){e.preventDefault();if(roles[index])openRole(roles[index]);}else if(e.target===stage&&(e.key==='Enter'||e.key===' ')){e.preventDefault();flipCard();}});
-    stage.addEventListener('pointerdown',e=>{if(e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,lastY:e.clientY,start:position,lastX:e.clientX,time:e.timeStamp,speed:0,moved:false};});
-    stage.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x;drag.lastY=e.clientY;const flick=e.pointerType==='mouse'&&e.clientY-drag.y < -30;if((Math.abs(dx)>7||flick)&&!drag.moved){drag.moved=true;stage.setPointerCapture(e.pointerId);stage.classList.add('is-dragging');}if(!drag.moved)return;drag.speed=(e.clientX-drag.lastX)/Math.max(1,e.timeStamp-drag.time);drag.time=e.timeStamp;drag.lastX=e.clientX;position=Math.max(-.3,Math.min(roles.length-.7,drag.start-dx/Math.min(116,stage.clientWidth*.18)));velocity=0;paint();});
-    function release(e,cancel=false){if(!drag||drag.id!==e.pointerId)return;const current=drag;drag=null;stage.classList.remove('is-dragging');if(stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId);if(current.moved){ignoreClick=true;setTimeout(()=>ignoreClick=false,0);if(!cancel&&current.lastY-current.y < -65&&Math.abs(current.lastX-current.x)<80){position=index;wake();openRole(roles[index]);}else choose(cancel?index:Math.round(position-current.speed*.24));}}
-    stage.addEventListener('pointerup',e=>release(e));stage.addEventListener('pointercancel',e=>release(e,true));stage.addEventListener('lostpointercapture',e=>release(e,true));
-    new ResizeObserver(paint).observe(stage);reduced.addEventListener('change',()=>{if(frame)cancelAnimationFrame(frame);frame=0;last=0;wake();});
-    return {render(items){allRoles=items;visible=12;renderCatalog();roles=items.slice(0,5);gallery.hidden=!roles.length;dossier.hidden=!roles.length;cards=roles.map(makeCard);track.replaceChildren(...cards.map(c=>c.node));picks.replaceChildren();roles.forEach((l,i)=>{const b=B(C.org(l.company).replace(/ Inc\.$/,''),()=>choose(i));b.setAttribute('aria-label',`Choose ${l.title}`);picks.append(b);});index=Math.max(0,roles.findIndex(l=>l.id===selectedId));position=index;velocity=0;entry=reduced.matches?1:0;choose(index);},origin:()=>cards[index]?.node.getBoundingClientRect()||stage.getBoundingClientRect()};
+    search.addEventListener('input', () => {visible = 12;renderCatalog();});
+    company.addEventListener('change', () => {visible = 12;renderCatalog();});
+    sort.addEventListener('change', () => {visible = 12;renderCatalog();});
+    return {
+      render(items) {
+        allRoles = [...items];
+        const selected = company.value;
+        const option = E('option', 'All');option.value = '';company.replaceChildren(option);
+        [...new Set(allRoles.map(listing => listing.company))].sort((a, b) => C.org(a).localeCompare(C.org(b))).forEach(id => {
+          const option = E('option', C.org(id));option.value = id;company.append(option);
+        });
+        company.value = [...company.options].some(option => option.value === selected) ? selected : '';
+        renderCatalog();
+      }
+    };
   };
 })();

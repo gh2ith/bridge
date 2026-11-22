@@ -144,6 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
     'tab-accepted-students': ['Interns', 'Your internship roster and training status, separate from applications.'],
     'tab-partners': ['Partner colleges', 'Your company college connections and internship cycle.'],
     'tab-weekly-reports': ['Weekly training', 'Assign tasks, follow the weekly plan, and report on your intern’s progress.'],
+    'tab-attendance': ['Attendance', 'Record attendance and follow up on corrections.'],
     'tab-final-evaluation': ['Evaluations', 'Complete the internship evaluation required by the college at the end of term.']
   };
   function updateHeading() {
@@ -238,32 +239,26 @@ document.addEventListener('DOMContentLoaded', () => {
     const latest=new Map();
     C.state.histories.forEach(record=>{if(!latest.has(record.student))latest.set(record.student,record);});
     const company=C.identity().slice('company:'.length);
-    const interns=model.students.filter(student=>{
-      const placement=latest.get(student.id);
-      return placement?.company===company&&placement.status==='Active' ||
-        C.state.applications.some(application=>application.student===student.id&&application.company===company&&application.status==='Accepted')&&placement?.status!=='Active';
-    });
+    const interns=model.students.filter(student=>{const placement=latest.get(student.id);return placement?.company===company&&placement.status==='Active';});
     const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
     accepted.replaceChildren();
     for(const student of interns){
-      const placement=latest.get(student.id),active=placement?.company===company&&placement.status==='Active';
-      const row=node('tr');row.dataset.status=active?'accepted':'awaiting';row.dataset.studentId=student.id;
+      const placement=latest.get(student.id);
+      const row=node('tr');row.dataset.status='active';row.dataset.studentId=student.id;
       const identity=node('td'),name=node('strong',student.name),id=node('small','ID #'+student.studentId);
       identity.append(name,id,node('small',C.org(student.college)));
       const action=node('td');
-      if(active){
-        const report=node('button','Log report','bw-btn-mini');report.type='button';
-        report.setAttribute('aria-label','Log report for '+student.name);
-        report.addEventListener('click',()=>{
-          window.switchTab('tab-weekly-reports');
-          document.getElementById('companyWeeklyPrompt').hidden=true;
-          document.getElementById('companyWeeklyDetail').hidden=false;
-          const mount=document.querySelector('#companyWeeklyDetail .cycle-training');
-          C.training(mount,student.id,'company');
-        });
-        action.append(report);
-      }else action.append(node('span','College placement setup pending','portal-muted'));
-      const standing=node('td');standing.append(node('span',active?'Active intern':'Awaiting placement','bw-badge '+(active?'bw-badge-success':'bw-badge-warning')));
+      const report=node('button','Log report','bw-btn-mini');report.type='button';
+      report.setAttribute('aria-label','Log report for '+student.name);
+      report.addEventListener('click',()=>{
+        window.switchTab('tab-weekly-reports');
+        document.getElementById('companyWeeklyPrompt').hidden=true;
+        document.getElementById('companyWeeklyDetail').hidden=false;
+        const mount=document.querySelector('#companyWeeklyDetail .cycle-training');
+        C.training(mount,student.id,'company');
+      });
+      action.append(report);
+      const standing=node('td');standing.append(node('span','Active intern','bw-badge bw-badge-success'));
       row.append(identity,node('td',student.department||'Not recorded'),node('td',placement?.role||student.role||'Internship'),node('td',student.gpa||'Not recorded'),standing,action);
       accepted.append(row);
     }

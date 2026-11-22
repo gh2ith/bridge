@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    let tools=heading.querySelector('#companyOverviewTools,#platformOverviewTools');
    if(!tools) {
     tools=document.createElement('div');tools.id='portalHeadingTools';
-    if(role==='admin'){const actions=heading.querySelector('[data-style="s2"]');if(actions)tools.append(actions);}
+    if(role==='admin'&&!profilePage){const actions=heading.querySelector('[data-style="s2"]');if(actions)tools.append(actions);}
     heading.append(tools);
    }
    tools.classList.add('portal-heading-tools');
@@ -44,12 +44,15 @@ document.addEventListener('DOMContentLoaded',()=>{
   'tab-progress-monitor':['Progress monitor','Track tasks, submissions, verified hours, and report reviews.'],
   'tab-completion':['Completion review','Review both evaluations and training requirements before issuing a certificate.'],
   'tab-overview':['College overview','Manage students, supervisors, and placements for your college.'],
+  'tab-training-program':['Training requirements','Manage the shared training program for your college.'],
+  'tab-attendance':['Attendance','Review daily attendance and QR check-ins.'],
+  'tab-supervisor-meetings':['Zoom meetings','Arrange meetings between academic supervisors and their assigned students.'],
   'tab-users':['College users','Accounts belonging to your college. Partner company accounts are managed by Platform Admin.'],
   'tab-students':['Students','Manage academic records and assign a supervisor to each student.'],
   'tab-companies':['Partner companies','View the companies connected to your college.'],
   'tab-supervisors':['Supervisors','Manage faculty supervisors and student assignments.'],
   'tab-posts':['Internship listings','Browse partner-company listings and control availability for your college only.'],
-  'tab-approved':['Student internships','Review accepted internships and the supervisors responsible for them.']
+  'tab-approved':['Student internships','Monitor active training and resolve missing academic supervisor assignments.']
  };
  function updateContext(){
   const panel=document.querySelector('.bw-tab-panel.is-active');if(!panel)return;
@@ -194,7 +197,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   const candidates=$('#candidateTableBody');
   if(candidates){
-    const update=()=>{document.querySelectorAll('[data-filter]').forEach(b=>{const value=b.dataset.filter;const rows=[...candidates.rows];const n=rows.filter(r=>value==='all'||r.dataset.status===value).length;b.textContent=`${value==='all'?'All applicants':value==='accepted'?'Active interns':value==='awaiting'?'Awaiting placement':'Applied'} (${n})`;});};
+    const update=()=>{document.querySelectorAll('[data-filter]').forEach(b=>{const value=b.dataset.filter;const rows=[...candidates.rows];const n=rows.filter(r=>value==='all'||r.dataset.status===value).length;b.textContent=`${value==='all'?'All applicants':value==='accepted'?'Active interns':value==='awaiting'?'Offers sent':'Applied'} (${n})`;});};
     new MutationObserver(update).observe(candidates,{subtree:true,childList:true,attributes:true,attributeFilter:['data-status']}); update();
   }
 
@@ -208,7 +211,7 @@ document.addEventListener('DOMContentLoaded', () => {
     $('.bw-masar-sidebar').setAttribute('aria-label',`${$('#portalRoleLabel').textContent} navigation`);
     const variants={
       company:[['Weekly report reviews','Updates on reports reviewed by assigned supervisors.'],['Application updates','Updates for applicants to your company listings.'],['College partnership updates','Updates to your connected colleges.']],
-      supervisor:[['Weekly reports','Reports submitted by your assigned students’ companies.'],['Company evaluations','Evaluations for your assigned students.'],['Ticket updates','New tickets, replies, and status changes.']],
+      supervisor:[['Weekly reports','Reports submitted by your assigned students’ companies.'],['Company evaluations','Evaluations for your assigned students.'],['Issue updates','Report an issues, replies, and status changes.']],
       admin:[['Placement updates','Updates to placements belonging to your college.'],['Supervisor assignments','Changes to your college supervision roster.'],['Partner updates','Updates to your college’s company connections.']],
       platform_admin:[['Account updates','Updates to company and college accounts.'],['Partnership updates','Changes to college–company connections.'],['Escalated issues','Issues requiring platform attention.']]
     };

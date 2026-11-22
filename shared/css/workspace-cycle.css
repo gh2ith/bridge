@@ -390,6 +390,17 @@ body:has(#tab-tickets.is-active) .bw-main-content > .bw-kpi-grid { display:none!
 .cycle-live { position:fixed;width:1px;height:1px;clip-path:inset(50%);overflow:hidden; }
 
 
+/* Variable schedules keep week controls readable without stretching the page. */
+.cycle-weeks { display:flex;overflow-x:auto;gap:8px; }
+.cycle-weeks button { flex:0 0 100px; }
+.insight-plot { overflow-x:auto; }
+.opportunity-flip-view .gallery-card-back ol { max-height:220px;overflow-y:auto; }
+.training-schedule-editor { margin-block:24px; }
+.training-schedule-editor > .cycle-button { margin-block:12px; }
+.training-schedule-rows { display:grid;gap:16px;max-height:440px;overflow-y:auto;padding:4px; }
+.training-schedule-rows .cycle-plan-basics { grid-template-columns:minmax(0,1fr) 120px; }
+@media(max-width:600px) { .training-schedule-rows .cycle-plan-basics { grid-template-columns:minmax(0,1fr); }.training-schedule-editor button { min-height:44px; } }
+
 /* Career launchpad: company-tinted coverflow, blueprint drawer, and shared navigation. */
 @property --company-accent { syntax:'<color>';inherits:true;initial-value:#477be8; }
 .student-studio .bw-masar-sidebar,.student-studio .company-topbar,.student-studio #studentDashboardHeading,.student-studio .bw-main-content > .bw-kpi-grid,.student-studio .bw-mobile-toggle,.student-studio .bw-sidebar-overlay { display:none!important; }

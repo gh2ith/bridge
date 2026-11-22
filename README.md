@@ -1,6 +1,15 @@
-# Bridgeway front end
+# Bridgeway
 
-Static HTML, CSS, and JavaScript. No build step or framework is required.
+The working application is now **ASP.NET Core 10 with Razor Pages**. Open **Bridgeway.sln** in Visual Studio, select the **Bridgeway** launch profile, and run it at `http://127.0.0.1:8080`.
+
+```powershell
+dotnet build Bridgeway.sln
+dotnet run --project src/Bridgeway.Web --launch-profile Bridgeway
+```
+
+See [the Razor project guide](src/Bridgeway.Web/README.md) for routes, structure, migration details and validation. Make new application changes under `src/Bridgeway.Web`. The frontend still uses its existing browser-local workflow adapter; SQL Server and backend authentication are not connected by this conversion.
+
+The material below describes the preserved **static reference** folders. Its Live Server instructions and GitHub Pages deployment apply to that reference, not to the ASP.NET application. GitHub Pages cannot host ASP.NET Core.
 
 ## Workflow authority
 

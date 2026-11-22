@@ -9,12 +9,12 @@ if (previewStudent.stage === 'Not applied' || previewStudent.id === 'lina') {
   cards[2].querySelector('.bw-kpi-desc').textContent = 'Training has not started';
   cards[3].querySelector('.bw-kpi-value').textContent = '0 h';
   document.getElementById('tabBadgeProgress').textContent = '0/8 Wks';
-  document.getElementById('tab-progress').innerHTML = '<section class="student-preview-empty"><i class="bi bi-calendar2" aria-hidden="true"></i><h2>No training yet</h2><p>Your training record starts after company acceptance and college placement administration.</p><a href="#tab-opportunities" class="bw-tag-btn">Explore internships</a></section>';
+  document.getElementById('tab-progress').innerHTML = '<section class="student-preview-empty"><i class="bi bi-calendar2" aria-hidden="true"></i><h2>No training yet</h2><p>Your training record starts after you accept an internship offer.</p><a href="#tab-opportunities" class="bw-tag-btn">Browse opportunities</a></section>';
 }
 const applicationRows = document.getElementById('studentApplicationsTable');
 const applicationEmpty = document.createElement('section');
 applicationEmpty.className = 'student-preview-empty';
-applicationEmpty.innerHTML = '<i class="bi bi-send" aria-hidden="true"></i><h2>No applications yet</h2><p>Find an opportunity and select your CV to try your first application. </p><a href="#tab-opportunities" class="bw-tag-btn">Explore internships</a>';
+applicationEmpty.innerHTML = '<i class="bi bi-send" aria-hidden="true"></i><h2>No applications yet</h2><p>Find an opportunity and select your CV to try your first application. </p><a href="#tab-opportunities" class="bw-tag-btn">Browse opportunities</a>';
 applicationRows.closest('table').parentElement.after(applicationEmpty);
 function refreshApplicationEmpty() {
   const empty = applicationRows.rows.length === 0;

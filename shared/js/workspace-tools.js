@@ -68,7 +68,7 @@
     platform_admin: {
       overview: 'platform-overview', lead: ['#platformPartnershipCount','Active partnerships','Manage partnerships','link-45deg'],
       group: 'Organizations and support',
-      rows: [['#platformCompanyCount','Company accounts'], ['#platformCollegeCount','College accounts'], ['#platformIssueCount','Open tickets']],
+      rows: [['#platformCompanyCount','Company accounts'], ['#platformCollegeCount','College accounts'], ['#platformIssueCount','Open issues']],
       tasks: [['Review internship listings','platform-publications'], ['Open student register','platform-students']]
     }
   };
@@ -171,29 +171,35 @@
         main.querySelectorAll('.bw-tab-panel').forEach(panel => new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:['class']}));
         if(nav)new MutationObserver(sync).observe(nav,{subtree:true,attributes:true,attributeFilter:['aria-current']});
         followTicketView(tickets => {
-          studio.classList.toggle('ws-student-start', !tickets);
-          if (tickets) title.replaceWith(caption);
-          else if (caption.isConnected) caption.replaceWith(title);
+          studio.classList.add('ws-student-start');
+          if (tickets) title.textContent = 'Support';
+          else sync();
         });
       }
       return;
     }
-    const heading = main.querySelector('.bw-page-header,.company-page-heading,.ie-page-heading');
+    const heading = main.querySelector('.bw-page-header,.company-page-heading,.ie-page-heading,.company-listing-heading');
     const top = main.querySelector(':scope > .company-topbar');
     if (!heading || !top) return;
     const account = main.querySelector('.portal-header-actions') || top.querySelector('.company-account-wrap');
     const title = heading.querySelector('h1');
     if (!title || !account) return;
     const menu = main.querySelector('.portal-mobile-menu');
-    const accountPosition = document.createComment('Account controls position');
-    account.before(accountPosition);
-    const menuPosition = document.createComment('Menu position');
-    if (menu) menu.before(menuPosition);
-    const tools = heading.querySelector('#portalHeadingTools,.company-heading-tools,#platformOverviewTools,#supervisorHeadingTools');
+    let tools = heading.querySelector('#portalHeadingTools,.company-heading-tools,#platformOverviewTools,#supervisorHeadingTools');
+    if (!tools && heading.matches('.company-listing-heading')) {
+      const create = heading.querySelector(':scope > a');
+      if (create) {
+        tools = make('div', 'portal-heading-tools');
+        tools.append(create);
+      }
+    }
     const start = make('header','ws-start');
     const identity = make('div','ws-identity');
     if(menu)identity.append(menu);
     identity.append(title);
+    const supportTitle = make('h1', 'ws-support-title', 'Support');
+    supportTitle.hidden = true;
+    identity.append(supportTitle);
     if (heading.matches('.ie-page-heading')) {
       const description = heading.querySelector('p');
       if (description) {
@@ -214,17 +220,10 @@
     // Preserve secondary links, form instructions, and tab-specific descriptions.
     heading.classList.add('ws-remainder');
     followTicketView(tickets => {
-      start.hidden = tickets;
-      top.hidden = !tickets;
-      if (tickets) {
-        accountPosition.after(account);
-        account.classList.remove('ws-account');
-        if (menu) menuPosition.after(menu);
-      } else {
-        account.classList.add('ws-account');
-        start.append(account);
-        if (menu) identity.prepend(menu);
-      }
+      start.hidden = false;
+      top.hidden = true;
+      title.hidden = tickets;
+      supportTitle.hidden = !tickets;
     });
   }
   document.addEventListener('DOMContentLoaded', () => {

@@ -7,12 +7,13 @@
   const { E, A, B } = C;
 
   function weekFor(studentId, weekIndex) {
-    if (!Number.isInteger(weekIndex) || weekIndex < 0 || weekIndex >= 8) return null;
+    if (!Number.isInteger(weekIndex) || weekIndex < 0 || weekIndex >= (C.state.plans[studentId]?.length || 0)) return null;
     return C.state.plans[studentId]?.[weekIndex] || null;
   }
   function list(studentId, weekIndex) {
     return (weekFor(studentId, weekIndex)?.tasks || []).filter(task => !task.removedAt);
   }
+  const workOpen=(studentId,weekIndex)=>window.BridgewayTrainingHours.weekOpen(C.state.plans[studentId],weekIndex);
   function canManage(studentId, weekIndex) {
     const viewer = C.identity();
     const week=weekFor(studentId,weekIndex);
@@ -89,6 +90,7 @@
     const task = list(studentId, weekIndex).find(t => t.id === taskId);
     if (!task || C.identity() !== `student:${studentId}` || C.state.histories.find(h=>h.student===studentId)?.status !== 'Active') throw new Error('Only the student in this active placement can submit work.');
     if(!['draft','revision'].includes(weekFor(studentId,weekIndex)?.status))throw new Error('This week is read-only. Wait for a revision request before submitting more task work.');
+    if(!workOpen(studentId,weekIndex))throw new Error(`The company must submit Week ${weekIndex} before you can submit work for this week.`);
     if (!['Assigned','Changes requested'].includes(taskStatus(task))) throw new Error('Wait for company review before submitting another version.');
     const description = String(values.description || '').trim(), link = String(values.link || '').trim();
     if (description.length > 3000) throw new Error('Keep your description to 3,000 characters.');
@@ -101,6 +103,7 @@
   }
   function review(studentId, weekIndex, taskId, outcome, feedback) {
     writableWeek(studentId,weekIndex);
+    if(!workOpen(studentId,weekIndex))throw new Error(`Submit Week ${weekIndex} before reviewing work for this week.`);
     const task=list(studentId,weekIndex).find(t=>t.id===taskId), submission=task?.submissions?.at(-1);
     if (!submission || submission.review) throw new Error('Only a submission awaiting review can be reviewed.');
     if (!['Completed','Changes requested'].includes(outcome)) throw new Error('Choose a review outcome.');
@@ -128,7 +131,7 @@
     if(role==='company'&&(task.submissions||[]).length>1)box.append(previous);
     const maySubmit=role==='student'&&C.identity()===`student:${studentId}`&&C.state.histories.find(h=>h.student===studentId)?.status==='Active'&&['draft','revision'].includes(weekFor(studentId,weekIndex)?.status)&&['Assigned','Changes requested'].includes(taskStatus(task));
     const mayReview=role==='company'&&canManage(studentId,weekIndex)&&['Submitted','Resubmitted'].includes(taskStatus(task));
-    if(maySubmit||mayReview){
+    if(workOpen(studentId,weekIndex)&&(maySubmit||mayReview)){
       const form=E('form',null,'cycle-form'),text=C.field(maySubmit?'Describe your work':'Feedback (optional)','','textarea'),link=maySubmit?C.field('Work link (optional)','','url'):null,error=E('p','','weekly-task-error');error.setAttribute('role','alert');text.input.maxLength=3000;
       form.append(text.wrap);if(link)form.append(link.wrap);
       const outcome=mayReview?{input:{value:''}}:null;
@@ -152,7 +155,7 @@
   function attachments(task, studentId, weekIndex, role, draftOptions=null) {
     const box = E('div', null, 'weekly-task-attachments');
     const owner = C.identity();
-    const writable = () => canManage(studentId, weekIndex) || owner === `student:${studentId}` && C.state.histories.find(h => h.student === studentId)?.status === 'Active'&&['draft','revision'].includes(weekFor(studentId,weekIndex)?.status);
+    const writable = () => canManage(studentId, weekIndex) || owner === `student:${studentId}` && workOpen(studentId,weekIndex) && C.state.histories.find(h => h.student === studentId)?.status === 'Active'&&['draft','revision'].includes(weekFor(studentId,weekIndex)?.status);
     function refresh() {
       const heading=A(E('div',null,'task-files-heading'),E('strong','Files'),E('span',String((task.attachments||[]).length),'weekly-tasks-count'));
       const fileList=E('div',null,'task-file-list');box.replaceChildren(heading,fileList);

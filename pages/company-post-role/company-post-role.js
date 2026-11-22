@@ -16,6 +16,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   let step=0,technologies=[],prerequisites=[],submitted=false,reviewEditing=false;
   const alias={frontend:'listing-tech',software:'listing-software'},requested=new URLSearchParams(location.search).get('listing');
   const editing=requested?C.state.listings.find(l=>l.id===(alias[requested]||requested)&&l.company==='company-1'&&l.status!=='Deleted'):null;
+  const scheduleEditor=window.BridgewayTrainingHours.scheduleEditor(C,window.BridgewayTrainingHours.schedule(editing||{}));panels[1].querySelector(".ie-fields").append(scheduleEditor.root);
   const todayParts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Amman',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
   const part=type=>todayParts.find(p=>p.type===type).value;deadline.min=`${part('year')}-${part('month')}-${part('day')}`;
   const skillRecord=make('input');skillRecord.type='hidden';skillRecord.name='technologies';form.append(skillRecord);
@@ -57,7 +58,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(step===2)renderReview();
     if(focus){panels[step].querySelector('h2').focus({preventScroll:true});root.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});}
   }
-  function validatePanel(index){
+  function validatePanel(index){if(index===1&&!scheduleEditor.valid()){showStep(1);error.textContent="Set 1 to 52 weeks with a title and 1 to 168 allocated hours for each week.";return false;}
     if(index===1&&(questionList().length>10||questionList().some(q=>q.length>300))){showStep(1);error.textContent='Use up to 10 questions, with no more than 300 characters per question.';questions.input.focus();return false;}
     if(index===1&&skillInput.value.trim())addSkills();
     for(const field of panels[index].querySelectorAll('input,textarea,select')){
@@ -81,6 +82,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     const facts=make('dl',null,'ie-summary');
     const deadlineText=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Amman'}).format(new Date(deadline.value+'T00:00:00Z'));
     [['Category',categoryLabel()],['Open places',capacity.value],['Application deadline',deadlineText]].forEach(([label,text])=>{const item=make('div');item.append(make('dt',label),make('dd',text));facts.append(item);});overview.append(facts);
+    const schedule=make('section',null,'ie-review-section');schedule.append(make('h3','Training schedule'));const planned=scheduleEditor.read();schedule.append(make('p',`${planned.length} weeks · ${window.BridgewayTrainingHours.total(planned)} planned hours`));const weekly=make('ol');planned.forEach((w,i)=>weekly.append(make('li',`Week ${i+1}: ${w.title} · ${w.hours} hours`)));schedule.append(weekly);area.append(schedule);
     const work=make('section',null,'ie-review-section');work.append(make('h3','Work and responsibilities'),make('p',description.value.trim()));area.append(work);
     const requirements=make('section',null,'ie-review-section'),requirementsHeading=make('div',null,'ie-review-heading');requirementsHeading.append(make('h3','Skills and availability'),reviewEdit('Edit requirements',1,'postingSkillInput'));requirements.append(requirementsHeading);
     const tags=make('div',null,'ie-tags');technologies.forEach(text=>tags.append(make('span',text,'ie-tag')));requirements.append(tags);
@@ -119,7 +121,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   form.addEventListener('submit',event=>{
     event.preventDefault();if(submitted)return;
     const data={title:title.value.trim(),company:'company-1',category:category.value,categoryLabel:categoryLabel(),city:city.value,workplaceMode:mode(),location:`${city.value} · ${mode()}`,technologies:[...technologies],skills:technologies.join(', '),prerequisites:prerequisites.map(text=>text.trim()).filter(Boolean),description:description.value.trim(),capacity:Number(capacity.value),deadline:deadline.value,status:'Pending review',review:'',updated:new Date().toISOString()};
-    data.questions=questionList();
+    data.questions=questionList();data.schedule=scheduleEditor.read();
     if(editing){editing.revisions||=[];editing.revisions.push({at:data.updated,status:editing.status,review:editing.review||''});Object.assign(editing,data);}else C.state.listings.unshift({id:crypto.randomUUID(),...data,created:data.updated});
     submitted=true;form.dataset.committed='true';C.commit(editing?'Internship changes submitted for platform review':'Internship submitted for platform review');window.BridgewayUX?.remember(form);
     form.querySelectorAll('input,select,textarea,button').forEach(n=>{n.disabled=true;});steps.forEach(n=>{n.disabled=true;});$('postingSubmit').textContent='Submitted for review';

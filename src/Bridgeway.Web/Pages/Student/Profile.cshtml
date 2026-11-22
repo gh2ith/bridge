@@ -1,0 +1,142 @@
+@page "/Student/Profile"
+@model Bridgeway.Web.Pages.Student.ProfileModel
+@{ Layout = "_Layout"; }
+@section Head {
+<script src="/shared/js/portal-theme-init.js"></script>
+  
+  
+  <meta name="description" content="View your academic record and manage your student profile and CV.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.11.3/font/bootstrap-icons.min.css">
+
+  <link rel="stylesheet" href="/shared/css/base.css?v=night-2">
+  <link rel="stylesheet" href="/shared/css/portal.css?v=night-2">
+
+  <link rel="stylesheet" href="/shared/css/navigation.css">
+  <link rel="stylesheet" href="/shared/css/portal-enhancements.css?v=layout-2">
+
+  <link rel="stylesheet" href="/shared/css/interactions.css?v=portal-clean-2">
+  <link rel="stylesheet" href="/page-assets/student-profile/student-profile.css?v=server-profile-1">
+<link rel="stylesheet" href="/shared/css/portal-ux.css?v=sidebar-tables-66">
+<link rel="stylesheet" href="/shared/css/bridgeway-kinetic.css?v=ticket-curl-27"><script src="/shared/js/bridgeway-kinetic.js?v=college-program-2"></script><link rel="stylesheet" href="/shared/css/workspace-cycle.css?v=college-program-2">
+<link rel="stylesheet" href="/shared/css/student-chrome.css?v=shared-sidebar-9">
+  <link rel="stylesheet" href="/shared/css/typography.css?v=project-type-89">
+<link rel="stylesheet" href="/shared/css/portal-usability.css?v=row-actions-5">
+<link rel="stylesheet" href="/shared/css/portal-motion.css?v=reference-motion-9">
+  <link rel="stylesheet" href="/shared/css/interface-craft.css?v=metric-alignment-2">
+}
+<div class="bw-company-layout"><partial name="Sidebars/_student_profile" model="Model" /><main class="bw-company-content bw-main-content"><header class="company-topbar"><div class="company-breadcrumb">Workspace <span>/</span> <strong id="portalRoleLabel">Student</strong></div><div class="company-account-wrap"><button type="button" class="company-account" id="portalAccountToggle" aria-expanded="false" aria-controls="portalAccountDropdown" aria-label="Account options"><span class="company-monogram" id="portalInitials"></span><span id="portalAccountName">@(User.FindFirst(Bridgeway.Web.Identity.BridgewayClaimsPrincipalFactory.FullNameClaim)?.Value)</span><i class="bi bi-chevron-down" aria-hidden="true"></i></button><nav class="company-account-dropdown" id="portalAccountDropdown" aria-label="Account options" hidden><a href="/Student/Profile" data-portal-profile>Account profile</a><a href="/Account/Login" class="company-account-logout">Logout</a></nav></div></header>
+    <section class="bw-page-header">
+      <span class="bw-eyebrow">STUDENT WORKSPACE</span>
+      <h1 class="bw-title">Student Profile</h1>
+      <p class="bw-subtitle">Your details, academic record, and CV.</p>
+    </section>
+
+    <div id="student-profile-details" class="student-profile-layout">
+      <section class="profile-identity" aria-label="Student identity">
+        <div class="profile-avatar" aria-hidden="true"></div>
+        <div class="profile-identity-copy">
+          <h2></h2>
+          <p></p>
+          <div class="profile-identity-meta" hidden><span></span></div>
+        </div>
+      </section>
+
+      <section class="profile-panel profile-personal" aria-labelledby="profilePersonalTitle">
+        <header class="profile-panel-heading"><h2 id="profilePersonalTitle">Personal details</h2><p>Your contact information, professional introduction, and skills.</p></header>
+        <form id="studentProfileForm">
+          <div class="profile-fields">
+            <div class="bw-form-group">
+              <label class="bw-form-label" for="profileFullName">Full name <span class="profile-field-note">Read-only</span></label>
+              <input type="text" id="profileFullName" class="bw-input" autocomplete="name" readonly>
+            </div>
+            <div class="bw-form-group">
+              <label class="bw-form-label" for="profileDisplayName">Display name</label>
+              <input type="text" id="profileDisplayName" class="bw-input" autocomplete="nickname" maxlength="160" disabled>
+            </div>
+            <div class="bw-form-group">
+              <label class="bw-form-label" for="profilePhone">Mobile number</label>
+              <input type="tel" id="profilePhone" class="bw-input" autocomplete="tel" disabled>
+            </div>
+            <div class="bw-form-group profile-field-wide">
+              <label class="bw-form-label" for="profileEmail">Institutional email <span class="profile-field-note">Read-only</span></label>
+              <input type="email" id="profileEmail" class="bw-input" readonly autocomplete="email">
+            </div>
+          </div>
+          <div class="profile-bio">
+            <label class="bw-form-label" for="profileBio">Professional summary</label>
+            <p id="profileBioHelp">A short introduction included on your company applications.</p>
+            <textarea id="profileBio" class="bw-textarea" aria-describedby="profileBioHelp" maxlength="3000" disabled></textarea>
+          </div>
+          <section class="profile-skills-panel" id="profileSkillsPanel">
+            <label class="bw-form-label" for="profileSkills">My skills</label>
+            <p id="profileSkillsHelp">Enter one skill per line, up to 20 skills. Your saved skills are copied into each application when you submit it.</p>
+            <textarea id="profileSkills" class="bw-textarea" rows="5" aria-describedby="profileSkillsHelp" disabled></textarea>
+          </section>
+          <footer class="profile-form-footer">
+            <div><small id="studentProfileStatus" role="status">Loading your profile…</small>
+              <button type="button" id="reloadStudentProfile" class="bw-tag-btn" hidden>Load latest profile</button></div>
+            <div><a href="/Student/Dashboard" class="profile-cancel">Cancel</a><button type="submit" class="company-primary" disabled>Save profile changes</button></div>
+          </footer>
+        </form>
+      </section>
+
+      <div class="profile-records">
+        <section class="profile-panel student-cv" id="student-cv" aria-labelledby="studentCvTitle">
+          <header class="profile-panel-heading student-cv-heading"><div><h2 id="studentCvTitle">Your CV</h2></div></header>
+          <div class="cv-upload-area">
+            <i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i>
+            <label class="bw-form-label" for="studentCvFile">Select your CV</label>
+            <span>PDF, DOC or DOCX · Up to 5 MB</span>
+            <input type="file" id="studentCvFile" accept=".pdf,.doc,.docx" disabled aria-describedby="studentCvHelp studentCvStatus">
+          </div>
+          <div class="student-cv-file"><p id="studentCvStatus" role="status">Loading CV details…</p><button type="button" class="bw-tag-btn" id="removeStudentCv" data-confirmation="custom" hidden>Remove CV</button></div>
+          <p id="studentCvHelp" class="cv-preview-note">AI matching is not connected yet. Bridgeway records the file name and size.</p>
+          <p id="studentCvFeedback" role="status"></p>
+          <button type="button" id="retryStudentCv" class="bw-tag-btn" hidden>Retry CV selection</button>
+          <a class="profile-text-link" href="/Student/Dashboard#tab-opportunities">Browse opportunities <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+        </section>
+
+        <section class="profile-panel" aria-labelledby="profileAcademicTitle" hidden>
+          <header class="profile-panel-heading"><h2 id="profileAcademicTitle">Academic record</h2><p>Read-only</p></header>
+          <dl class="profile-academic">
+            <div><dt>Faculty</dt><dd id="profileFaculty"></dd></div>
+            <div><dt>Department</dt><dd id="profileDept"></dd></div>
+            <div><dt>Cumulative GPA</dt><dd id="profileGpa"></dd></div>
+            <div><dt>Study year</dt><dd id="profileStudyYear"></dd></div>
+          </dl>
+        </section>
+      </div>
+
+    </div>
+
+  </main></div>
+
+@section Scripts {
+<script src="/shared/js/portal.js?v=company-partnership-pause-20"></script>
+
+  <script src="/shared/js/navigation.js?v=profile-nav-2"></script>
+  <script src="/shared/js/student-chrome.js?v=navigation-state-3"></script>
+  <script src="/page-assets/student-profile/student-profile.js" asp-append-version="true"></script>
+  <script src="/shared/js/portal-navigation.js?v=compact-tools-2"></script><script src="/shared/js/account-security.js?v=1"></script>
+
+  <script src="/shared/js/interactions.js?v=local-1"></script>
+  <script src="/shared/js/portal-ux.js?v=offer-choice-5"></script>
+<script src="/shared/js/sidebar-activity.js?v=server-seen-1"></script>
+<script src="/shared/js/portal-usability.js?v=row-actions-3"></script>
+<link rel="stylesheet" href="/shared/css/portal-layout.css?v=tickets-only-2">
+<link rel="stylesheet" href="/shared/css/portal-polish.css?v=semantic-intent-4">
+<script src="/shared/js/portal-motion.js?v=reference-motion-9"></script>
+  <link rel="stylesheet" href="/shared/css/internal-platform.css?v=internal-2">
+  <script src="/shared/js/internal-platform.js?v=profiles-6"></script>
+  <link rel="stylesheet" href="/shared/css/workspace-tools.css?v=ticket-restore-5">
+<link rel="stylesheet" href="/shared/css/product-system.css?v=listing-alignment-9">
+  <script src="/shared/js/workspace-tools.js?v=shared-header-7"></script>
+  <script src="/shared/js/product-system.js?v=row-actions-4"></script>
+<link rel="stylesheet" href="/shared/css/responsive.css?v=8">
+<link rel="stylesheet" href="/shared/css/workspace-header.css?v=ticket-spacing-7">
+}

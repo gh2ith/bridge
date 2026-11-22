@@ -46,6 +46,7 @@
     new MutationObserver(restoreTicketDesign).observe(document.body, {attributes: true, attributeFilter: ['class']});
     restoreTicketDesign();
     if (document.body.id === 'page-company-profile') {
+      document.querySelectorAll('.bw-masar-bottom a[href*="company-profile"],[data-portal-profile]').forEach(link=>link.setAttribute('aria-current','page'));
       const form = document.getElementById('companyProfileForm');
       const group = id => document.getElementById(id)?.closest('.bw-form-group');
       const footer = form.querySelector('[data-style="s21"]');
@@ -60,6 +61,7 @@
       if (security) document.querySelector('.bw-portal-layout').append(security);
     }
     if (document.body.id === 'page-account-settings') {
+      document.querySelectorAll('.bw-masar-bottom a[href*="account-settings"],[data-portal-profile]').forEach(link=>link.setAttribute('aria-current','page'));
       const panels = [...document.querySelectorAll('.bw-company-content > [data-style="s1"] > .bw-card-panel')];
       ['settings-identity', 'settings-security', 'settings-preferences'].forEach((name, index) => panels[index]?.classList.add(name));
     }

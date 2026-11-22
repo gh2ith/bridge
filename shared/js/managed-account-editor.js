@@ -103,7 +103,7 @@
     let row=[...table.rows].find(r=>r.dataset.accountId===a.id||(r.dataset.studentName||r.cells[0].querySelector('strong,[data-style="s16"]')?.textContent.trim()||r.cells[0].textContent.trim())===(previous?.name||a.name));
     if(!row){row=student?D.appendStudent(a.name,a.department,a.gpa):D.appendCells(table,[a.name,a.department,a.faculty,'0 students','']);}
     row.dataset.accountId=a.id;row.dataset.studentName=a.name;
-    const identity=E('div');identity.append(E('strong',a.name),E('small',a.email));row.cells[0].replaceChildren(identity);
+    const identity=E('div',null,'managed-account-identity');identity.append(E('strong',a.name),E('small',a.email));row.cells[0].replaceChildren(identity);
     row.cells[1].textContent=a.department;row.cells[2].textContent=student?a.gpa:a.faculty;if(student)row.cells[3].textContent=a.faculty;
     const controls=E('div',null,'managed-account-row-actions'),edit=E('button','Edit details','bw-tag-btn');edit.type='button';edit.addEventListener('click',()=>open(a.type,a));controls.append(edit);
     const remove=E('button','Delete','bw-tag-btn text-danger');remove.type='button';remove.addEventListener('click',()=>window.openDeleteModal(student?'Student':'Supervisor',student?a.studentId:a.staffId,a.name));controls.append(remove);row.cells[student?5:4].replaceChildren(controls);
