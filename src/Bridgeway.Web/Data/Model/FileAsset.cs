@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Bridgeway.Web.Data.Model;
 
-/// <summary>File metadata for CVs, task attachments and student submission files, plus a future object-storage reference. MetadataOnly rows have no server content.</summary>
+/// <summary>File metadata for CVs and training PDFs. MetadataOnly rows have no server content.</summary>
 public sealed class FileAsset
 {
     public Guid FileId { get; set; }
@@ -17,6 +17,7 @@ public sealed class FileAsset
     public string StorageState { get; set; } = "MetadataOnly";
     public string? StorageProvider { get; set; }
     public string? StorageKey { get; set; }
+    public byte[]? Content { get; set; }
     public byte[]? Sha256 { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? RemovedAt { get; set; }
@@ -46,6 +47,7 @@ internal sealed class FileAssetConfiguration : IEntityTypeConfiguration<FileAsse
         builder.Property<string>("StorageState").HasColumnType("nvarchar(20)").IsRequired().HasDefaultValueSql("N'MetadataOnly'");
         builder.Property<string?>("StorageProvider").HasColumnType("nvarchar(40)");
         builder.Property<string?>("StorageKey").HasColumnType("nvarchar(512)");
+        builder.Property<byte[]?>("Content").HasColumnType("varbinary(max)");
         builder.Property<byte[]?>("Sha256").HasColumnType("binary(32)");
         builder.Property<DateTime>("CreatedAt").HasColumnType("datetime2(3)").IsRequired().HasDefaultValueSql("SYSUTCDATETIME()");
         builder.Property<DateTime?>("RemovedAt").HasColumnType("datetime2(3)");

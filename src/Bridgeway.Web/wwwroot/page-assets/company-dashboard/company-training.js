@@ -311,10 +311,17 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const fileText = file => file.fileName + ' (' + file.byteSize.toLocaleString() + ' bytes)';
+  function fileEntry(file) {
+    const text = fileText(file);
+    return file.storageState === 'Available'
+      ? Object.assign(E('a', text), { href: '/api/training/files/' + encodeURIComponent(file.fileId), download: file.fileName })
+      : E('span', text + ' · Download unavailable');
+  }
+
   function attachments(task, taskUrl, weekUrl, error) {
     const panel = A(E('section', null, 'weekly-task-attachments'), E('h4', 'Task PDFs'));
     task.files.forEach(file => {
-      const row = A(E('div', null, 'cycle-actions'), E('span', fileText(file)));
+      const row = A(E('div', null, 'cycle-actions'), fileEntry(file));
       if (planOpen()) row.append(remove('Remove PDF', 'Remove ' + file.fileName + ' from this task?', weekUrl + '/files/' + file.fileId, error));
       panel.append(row);
     });
@@ -322,10 +329,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (planOpen()) panel.append(B('Attach PDF', () => {
       const pdf = field('PDF file', '', 'file');
       Object.assign(pdf.input, { accept: '.pdf,application/pdf', required: true });
-      edit('Attach task PDF', 'Attach PDF', [pdf.wrap, muted('Choose a PDF up to 1 MB. Only file details are recorded.')], () => {
-        const file = pdf.input.files[0];
-        return api.post(taskUrl + '/files', { fileName: file.name, mediaType: file.type || 'application/pdf', byteSize: file.size });
-      }, planOpen);
+      edit('Attach task PDF', 'Attach PDF', [pdf.wrap, muted('Choose a PDF up to 1 MB.')],
+        async () => api.post(taskUrl + '/files', await api.pdfUpload(pdf.input.files[0])), planOpen);
     }));
     return panel;
   }
@@ -357,7 +362,7 @@ document.addEventListener('DOMContentLoaded', () => {
           { href: submission.workUrl, target: '_blank', rel: 'noopener noreferrer' }));
         else entry.append(E('p', submission.workUrl));
       }
-      submission.files.forEach(file => entry.append(muted(fileText(file))));
+      submission.files.forEach(file => entry.append(A(E('p'), fileEntry(file))));
       if (submission.feedback) entry.append(E('p', submission.feedback, 'cycle-evidence'));
       if (workOpen() && index === 0 && !submission.outcome) entry.append(B('Review submission', () => review(task, submission), true));
       panel.append(entry);

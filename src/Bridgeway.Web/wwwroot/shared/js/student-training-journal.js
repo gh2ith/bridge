@@ -198,7 +198,16 @@
     }
 
     function filesList(files) {
-      return A(E('ul', null, 'journal-files'), ...files.map(file => E('li', `${file.fileName} (${file.byteSize.toLocaleString()} bytes)`)));
+      return A(E('ul', null, 'journal-files'), ...files.map(file => {
+        const text = `${file.fileName} (${file.byteSize.toLocaleString()} bytes)`;
+        if (!file.fileId) return E('li', text);
+        if (file.storageState !== 'Available') return E('li', text + ' · Download unavailable');
+        const link = Object.assign(E('a', text), {
+          href: '/api/training/files/' + encodeURIComponent(file.fileId),
+          download: file.fileName
+        });
+        return A(E('li'), link);
+      }));
     }
 
     function versionHistory(task) {
@@ -255,20 +264,18 @@
       }
       function showFiles() {
         selectedFiles.replaceChildren();
-        if (draft.files.length) selectedFiles.append(filesList(draft.files), clear);
+        if (draft.files.length) selectedFiles.append(filesList(draft.files.map(file => ({ fileName: file.name, byteSize: file.size }))), clear);
       }
       form.addEventListener('input', saveDraft);
       pdf.input.addEventListener('change', () => {
         if (!pdf.input.files.length) return;
-        draft.files = [...pdf.input.files].map(file => ({
-          fileName: file.name, mediaType: file.type || 'application/pdf', byteSize: file.size
-        }));
+        draft.files = [...pdf.input.files];
         saveDraft();
         showFiles();
       });
       showFiles();
       const fields = A(E('fieldset'), description.wrap, workUrl.wrap, pdf.wrap,
-        muted('Choose up to five PDFs, up to 1 MB each. Only file details are recorded.'), selectedFiles, submit);
+        muted('Choose up to five PDFs, up to 1 MB each.'), selectedFiles, submit);
       form.append(fields, error);
 
       form.addEventListener('submit', async event => {
@@ -288,6 +295,8 @@
         taskErrors.delete(task.taskId);
         notice.textContent = 'Submitting work…';
         try {
+          if (body.files.length > 5) throw new Error('Attach up to five PDFs.');
+          body.files = await Promise.all(body.files.map(api.pdfUpload));
           const savedPlacement = await api.post(`/api/tasks/${encodeURIComponent(task.taskId)}/submissions`, body);
           drafts.delete(task.taskId);
           try {

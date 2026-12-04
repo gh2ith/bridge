@@ -594,25 +594,28 @@
     });
   });
 
-  // Live Email Typing Sync
-  if (emailInput) {
-    emailInput.addEventListener('input', () => {
-      const val = emailInput.value.trim();
-      if (val && badgeName) {
-        const usernamePart = val.split('@')[0];
-        const formatted = usernamePart.replace(/[._]/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-        badgeName.textContent = formatted || ROLES[activeRole].badgeName;
+  // Live Email Typing Sync: the part before @ becomes the name on the card.
+  function syncIdentityFromEmail(rawValue) {
+    const val = (rawValue || '').trim();
+    if (val && badgeName) {
+      const usernamePart = val.split('@')[0];
+      const formatted = usernamePart.replace(/[._]/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+      badgeName.textContent = formatted || ROLES[activeRole].badgeName;
 
-        if (badgeInitials) {
-          const initials = formatted.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
-          badgeInitials.textContent = initials || ROLES[activeRole].badgeInitials;
-        }
-      } else if (!val) {
-        if (badgeName) badgeName.textContent = ROLES[activeRole].badgeName;
-        if (badgeInitials) badgeInitials.textContent = ROLES[activeRole].badgeInitials;
+      if (badgeInitials) {
+        const initials = formatted.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+        badgeInitials.textContent = initials || ROLES[activeRole].badgeInitials;
       }
-    });
+    } else if (!val) {
+      if (badgeName) badgeName.textContent = ROLES[activeRole].badgeName;
+      if (badgeInitials) badgeInitials.textContent = ROLES[activeRole].badgeInitials;
+    }
   }
+
+  if (emailInput) {
+    emailInput.addEventListener('input', () => syncIdentityFromEmail(emailInput.value));
+  }
+
   // FORM SUBMISSION & ROUTING
   if (loginForm) {
     loginForm.addEventListener('submit', (e) => {
@@ -778,6 +781,56 @@
       applyTheme(isDark ? 'light' : 'dark');
     });
   }
+  // CLERK FORM INTEGRATION
+  // clerk-sign-in.js owns the form. The card only listens: it never changes field values or steps.
+  const clerkForm = document.getElementById('bridgeway-auth-form');
+  if (clerkForm) {
+    const field = id => document.getElementById('bridgeway-auth-' + id);
+    const clerkEmail = field('email');
+    const clerkShow = field('show');
+    const clerkError = field('error');
+    const secretIds = ['password', 'show', 'code', 'new-password', 'confirm-password'];
+
+    if (clerkEmail) {
+      clerkEmail.addEventListener('input', () => syncIdentityFromEmail(clerkEmail.value));
+    }
+
+    // Password, code and new-password fields turn the card to its locked back face.
+    const syncClerkFlip = () => {
+      const active = document.activeElement;
+      const isSecret = !!active && secretIds.some(id => active.id === 'bridgeway-auth-' + id);
+      badgeCard.classList.toggle('is-flipped', isSecret);
+    };
+    clerkForm.addEventListener('focusin', syncClerkFlip);
+    clerkForm.addEventListener('focusout', () => setTimeout(syncClerkFlip, 0));
+
+    // The show-password button lifts the shackle. Clerk sets aria-pressed, including on step resets.
+    if (clerkShow) {
+      new MutationObserver(() => {
+        badgeCard.classList.toggle('is-password-revealed', clerkShow.getAttribute('aria-pressed') === 'true');
+      }).observe(clerkShow, { attributes: true, attributeFilter: ['aria-pressed'] });
+    }
+
+    // Clerk is working: light sweep across the card.
+    new MutationObserver(() => {
+      badgeCard.classList.toggle('is-pending', clerkForm.getAttribute('aria-busy') === 'true');
+    }).observe(clerkForm, { attributes: true, attributeFilter: ['aria-busy'] });
+
+    // A rejected attempt or a blocked submit swings the card with a red edge.
+    if (clerkError) {
+      new MutationObserver(() => {
+        if (!clerkError.hidden && clerkError.textContent.trim()) triggerBadgeErrorShake();
+      }).observe(clerkError, { attributes: true, attributeFilter: ['hidden'], childList: true, characterData: true, subtree: true });
+    }
+    let lastInvalidKick = 0;
+    clerkForm.addEventListener('invalid', () => {
+      const now = performance.now();
+      if (now - lastInvalidKick < 400) return;
+      lastInvalidKick = now;
+      triggerBadgeErrorShake();
+    }, true);
+  }
+
   // INITIALIZATION & LIFECYCLE
   function init() {
     updateCachedMetrics();

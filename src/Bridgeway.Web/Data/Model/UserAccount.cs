@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Bridgeway.Web.Data.Model;
 
-/// <summary>Administrator-managed access identity for every role. ExternalAuthSubject is assigned by the future identity provider. No passwords.</summary>
+/// <summary>Administrator-managed access identity for every role. ExternalAuthSubject links the account to the Clerk user.</summary>
 public sealed class UserAccount
 {
     public Guid UserId { get; set; }

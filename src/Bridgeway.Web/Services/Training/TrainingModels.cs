@@ -6,8 +6,7 @@ public sealed record WeekObjectiveInput(Guid? ObjectiveId, string Text);
 public sealed record UpdateWeekPlanRequest(string Title, IReadOnlyList<WeekObjectiveInput> Objectives);
 public sealed record SetObjectiveResultRequest(bool IsComplete, string? Evidence);
 public sealed record SaveTaskRequest(string Title, string? Instructions, DateOnly? DueDate);
-/// <summary>A PDF's details. Only these details are recorded: the file itself is not stored by the server yet.</summary>
-public sealed record FileInput(string FileName, string MediaType, long ByteSize);
+public sealed record FileInput(string FileName, string MediaType, long ByteSize, byte[]? Content = null);
 public sealed record SubmitTaskRequest(string? Description, string? WorkUrl, IReadOnlyList<FileInput>? Files);
 public sealed record ReviewTaskRequest(string Outcome, string? Feedback);
 public sealed record SubmitReportRequest(string Feedback);
@@ -17,6 +16,7 @@ public sealed record VisibilityRequest(bool Restricted);
 
 // ---- views ----
 
+public sealed record PdfDownload(string FileName, byte[] Content);
 public sealed record FileView(Guid FileId, string FileName, long ByteSize, string StorageState);
 public sealed record ObjectiveView(Guid ObjectiveId, int Ordinal, string Text, bool? IsComplete, string? Evidence);
 public sealed record SubmissionView(Guid SubmissionId, int VersionNumber, int TaskRevision, string? Description, string? WorkUrl, DateTime SubmittedAt,

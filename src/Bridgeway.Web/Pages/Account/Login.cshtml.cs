@@ -13,8 +13,11 @@ public sealed class LoginModel(
     SignInManager<BridgewayUser> signIn,
     UserManager<BridgewayUser> users,
     IPasswordHasher<BridgewayUser> hasher,
-    BridgewayDbContext db) : BridgewayPageModel("login")
+    BridgewayDbContext db,
+    ClerkSettings clerk) : BridgewayPageModel("login")
 {
+    public bool UseClerk => clerk.Enabled;
+
     // One message for every failure that could reveal whether an account exists.
     private const string Rejected = "Email or password is incorrect.";
     private const string LockedOut = "Too many failed attempts. Try again in 15 minutes or contact your administrator.";
@@ -30,7 +33,7 @@ public sealed class LoginModel(
         var dashboard = SignInRoutes.DashboardFor(User.FindFirstValue(ClaimTypes.Role));
         if (dashboard is not null) return Redirect(dashboard);
         // A session whose role has no portal must not bounce back here forever.
-        await signIn.SignOutAsync();
+        if (!UseClerk) await signIn.SignOutAsync();
         return Page();
     }
 
@@ -40,6 +43,7 @@ public sealed class LoginModel(
     /// </summary>
     public async Task<IActionResult> OnPostSignInAsync([FromBody] SignInRequest request)
     {
+        if (UseClerk) return NotFound();
         var email = (request.Email ?? "").Trim();
         var password = request.Password ?? "";
         var user = email.Length == 0 ? null : await users.FindByEmailAsync(email);
@@ -63,6 +67,12 @@ public sealed class LoginModel(
             return Failure(Rejected);
         }
         return new JsonResult(new { ok = true, redirect = dashboard });
+    }
+
+    public IActionResult OnGetSession()
+    {
+        Response.Headers.CacheControl = "no-store";
+        return User.Identity?.IsAuthenticated == true ? new OkResult() : Unauthorized();
     }
 
     private JsonResult Failure(string message) => new(new { ok = false, message }) { StatusCode = StatusCodes.Status401Unauthorized };

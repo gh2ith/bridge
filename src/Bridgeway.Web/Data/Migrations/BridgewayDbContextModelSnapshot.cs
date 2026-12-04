@@ -788,6 +788,9 @@ namespace Bridgeway.Web.Data.Migrations
                     b.Property<long>("ByteSize")
                         .HasColumnType("bigint");
 
+                    b.Property<byte[]>("Content")
+                        .HasColumnType("varbinary(max)");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(3)")

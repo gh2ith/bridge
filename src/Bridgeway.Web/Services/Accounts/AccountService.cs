@@ -9,18 +9,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Bridgeway.Web.Services.Accounts;
 
-/// <summary>
-/// Creates the administrator-managed accounts. There is no public registration: every account is
-/// created by an acting administrator and starts Active. The administrator supplies a temporary
-/// password; ASP.NET Identity keeps only its hash and requires the person to replace it at first
-/// sign-in. <c>ExternalAuthSubject</c> stays empty: it is reserved for a future external provider.
-/// <para>
-/// <c>actorId</c> must come from an authenticated session once sign-in exists. Do not accept it from
-/// a browser request. This service checks the actor's role and organization against the database,
-/// but it cannot prove who is calling. Nothing exposes it over HTTP yet.
-/// </para>
-/// </summary>
-public sealed partial class AccountService(BridgewayDbContext db, UserManager<BridgewayUser> users)
+/// <summary>Creates administrator-managed accounts and provisions their sign-in provider.</summary>
+public sealed partial class AccountService(BridgewayDbContext db, UserManager<BridgewayUser> users,
+    ClerkSettings? clerk = null, ClerkAccounts? clerkAccounts = null)
 {
     // The program a new college starts with, copied from the browser workspace. It is an initial
     // value that the college can change later, not a rule. No weekly limit is stored as null.
@@ -291,6 +282,8 @@ public sealed partial class AccountService(BridgewayDbContext db, UserManager<Br
     private async Task<string?> PasswordProblemAsync(BridgewayUser signIn, string password)
     {
         if (password.Length == 0) return "Temporary password is required.";
+        if (clerk?.Enabled == true && password.Length is < ClerkAccounts.MinimumPasswordLength or > 72)
+            return $"Use a temporary password between {ClerkAccounts.MinimumPasswordLength} and 72 characters.";
         foreach (var validator in users.PasswordValidators)
         {
             var result = await validator.ValidateAsync(users, signIn, password);
@@ -308,33 +301,32 @@ public sealed partial class AccountService(BridgewayDbContext db, UserManager<Br
         DetailsJson = JsonSerializer.Serialize(new { role, organizationId })
     };
 
-    /// <summary>
-    /// Saves the parent rows (organization, account) first, then the sign-in record, then the rows that
-    /// point at them, in one transaction, so a failure leaves nothing behind.
-    /// </summary>
     private async Task<AccountResult> SaveAsync(object[] parents, IEnumerable<object> children, CreatedAccount created, BridgewayUser signIn, string password, CancellationToken ct)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var attempted = new List<UserAccount>();
+        var commitStarted = false;
         try
         {
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
             db.AddRange(parents);
             await db.SaveChangesAsync(ct);
-            var signInResult = await users.CreateAsync(signIn, password);
-            if (!signInResult.Succeeded)
-            {
-                await transaction.RollbackAsync(ct);
-                db.ChangeTracker.Clear();
-                return AccountResult.Fail(AccountFailure.Invalid, signInResult.Errors.First().Description);
-            }
             db.AddRange(children);
             await db.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
+
+            var signInResult = await ProvisionSignInAsync(parents.OfType<UserAccount>().Single(), signIn, password, attempted, ct);
+            if (!signInResult.Succeeded)
+                return AccountResult.Fail(AccountFailure.Invalid, signInResult.Errors.First().Description);
+            await db.SaveChangesAsync(ct);
+            commitStarted = true;
+            await transaction.CommitAsync(CancellationToken.None);
             return AccountResult.Success(created);
+        }
+        catch (ClerkAccountException ex)
+        {
+            return AccountResult.Fail(ex.Duplicate ? AccountFailure.Duplicate : AccountFailure.Invalid, ex.UserMessage);
         }
         catch (DbUpdateException ex) when (ex.GetBaseException() is SqlException { Number: 2627 or 2601 } sql)
         {
-            // Another request took the same email, reference ID or student ID after the check above.
-            db.ChangeTracker.Clear();
             return AccountResult.Fail(AccountFailure.Duplicate, sql.Message switch
             {
                 var m when m.Contains("UQ_UserAccount_Email") => EmailTaken,
@@ -343,6 +335,30 @@ public sealed partial class AccountService(BridgewayDbContext db, UserManager<Br
                 _ => "This record already exists."
             });
         }
+        finally
+        {
+            if (!commitStarted) await UndoClerkProvisioningAsync(attempted);
+            db.ChangeTracker.Clear();
+        }
+    }
+
+    private async Task<IdentityResult> ProvisionSignInAsync(UserAccount account, BridgewayUser signIn, string password,
+        List<UserAccount> attempted, CancellationToken ct)
+    {
+        if (clerk?.Enabled != true) return await users.CreateAsync(signIn, password);
+
+        // Keep the application-owned first-use flag without creating a second password hash.
+        var result = await users.CreateAsync(signIn);
+        if (!result.Succeeded) return result;
+        attempted.Add(account);
+        account.ExternalAuthSubject = await clerkAccounts!.CreateAsync(account.UserId, account.Email, password, ct);
+        return result;
+    }
+
+    private async Task UndoClerkProvisioningAsync(List<UserAccount> attempted)
+    {
+        foreach (var account in attempted)
+            await clerkAccounts!.UndoCreationAsync(account.UserId, account.ExternalAuthSubject);
     }
 
     // ---- validation ----

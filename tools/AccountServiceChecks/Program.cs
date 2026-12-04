@@ -839,9 +839,23 @@ try
     Check("the company creates a task in week 1", taskMade.Succeeded && task1 is { Title: "Write the setup guide", Revision: 1 } && task1.Submissions.Count == 0, SayT(taskMade));
     var taskEdited = await Tr(t => t.SaveTaskAsync(companyAdmin, w1.WeekId, task1.TaskId, new SaveTaskRequest("Write the setup guide", "Cover the tools and the VPN.", null)));
     Check("editing a task's instructions makes a new revision and keeps the old one in History", taskEdited.Value!.Weeks[0].Tasks[0] is { Revision: 2 } && await WithDb(db => db.Histories.AnyAsync(h => h.EntityId == task1.TaskId && h.Action == "Edited" && h.DetailsJson.Contains("Cover the tools.\"") )));
-    Check("a PDF can be attached to a task, but only a PDF up to 1 MB", (await Tr(t => t.AttachTaskFileAsync(companyAdmin, w1.WeekId, task1.TaskId, new FileInput("brief.pdf", "application/pdf", 20_000)))).Value!.Weeks[0].Tasks[0].Files.Count == 1
+    var taskPdf = "%PDF-1.7\n% task resource\n%%EOF\n"u8.ToArray();
+    var submissionPdf = "%PDF-1.7\n% student work\n%%EOF\n"u8.ToArray();
+    var attached = await Tr(t => t.AttachTaskFileAsync(companyAdmin, w1.WeekId, task1.TaskId, new FileInput("brief.pdf", "application/pdf", taskPdf.Length, taskPdf)));
+    var brief = attached.Value!.Weeks[0].Tasks[0].Files.Single();
+    Check("a PDF can be attached to a task, but only a PDF up to 1 MB", brief.StorageState == "Available"
         && IsT(await Tr(t => t.AttachTaskFileAsync(companyAdmin, w1.WeekId, task1.TaskId, new FileInput("notes.docx", "application/msword", 2000))), AccountFailure.Invalid)
         && IsT(await Tr(t => t.AttachTaskFileAsync(companyAdmin, w1.WeekId, task1.TaskId, new FileInput("big.pdf", "application/pdf", 2_000_000))), AccountFailure.Invalid));
+    var taskDownload = await Tr(t => t.DownloadPdfAsync(studentUser, brief.FileId));
+    Check("a student downloads the host company's PDF byte for byte", taskDownload.Value is { FileName: "brief.pdf" } download && download.Content.SequenceEqual(taskPdf));
+    Check("a different company cannot download the task PDF", (await Tr(t => t.DownloadPdfAsync(otherCompanyAdmin, brief.FileId))).Failure == AccountFailure.NotFound);
+    Check("fake content and metadata-only uploads are rejected",
+        IsT(await Tr(t => t.AttachTaskFileAsync(companyAdmin, w1.WeekId, task1.TaskId, new FileInput("fake.pdf", "application/pdf", 4, "text"u8.ToArray()))), AccountFailure.Invalid)
+        && IsT(await Tr(t => t.AttachTaskFileAsync(companyAdmin, w1.WeekId, task1.TaskId, new FileInput("missing.pdf", "application/pdf", 10))), AccountFailure.Invalid));
+    Check("removing a task PDF leaves its record but blocks downloads",
+        (await Tr(t => t.RemoveTaskFileAsync(companyAdmin, w1.WeekId, brief.FileId))).Succeeded
+        && (await Tr(t => t.DownloadPdfAsync(studentUser, brief.FileId))).Failure == AccountFailure.NotFound
+        && await WithDb(db => db.FileAssets.AnyAsync(f => f.FileId == brief.FileId && f.RemovedAt != null)));
     var removable = (await Tr(t => t.SaveTaskAsync(companyAdmin, w1.WeekId, null, new SaveTaskRequest("Temporary task", null, null)))).Value!.Weeks[0].Tasks.First(t => t.Title == "Temporary task");
     Check("a task can be removed and it leaves the week", (await Tr(t => t.RemoveTaskAsync(companyAdmin, w1.WeekId, removable.TaskId))).Value!.Weeks[0].Tasks.All(t => t.Title != "Temporary task") && await WithDb(db => db.WorkTasks.AnyAsync(t => t.TaskId == removable.TaskId && t.RemovedAt != null)));
     var week2Task = (await Tr(t => t.SaveTaskAsync(companyAdmin, w2.WeekId, null, new SaveTaskRequest("Week two task", null, null)))).Value!.Weeks[1].Tasks[0];
@@ -853,9 +867,12 @@ try
     Check("a company cannot submit student work", IsT(await Tr(t => t.SubmitTaskAsync(companyAdmin, task1.TaskId, new SubmitTaskRequest("x", null, null))), AccountFailure.Forbidden));
     Check("a submission needs a description, a link or a PDF", IsT(await Tr(t => t.SubmitTaskAsync(studentUser, task1.TaskId, new SubmitTaskRequest(null, null, null))), AccountFailure.Invalid));
     Check("a link must be http or https", IsT(await Tr(t => t.SubmitTaskAsync(studentUser, task1.TaskId, new SubmitTaskRequest("x", "javascript:alert(1)", null))), AccountFailure.Invalid));
-    var sub1 = await Tr(t => t.SubmitTaskAsync(studentUser, task1.TaskId, new SubmitTaskRequest("First draft of the guide", "https://docs.example.invalid/guide", [new FileInput("guide.pdf", "application/pdf", 50_000)])));
+    var sub1 = await Tr(t => t.SubmitTaskAsync(studentUser, task1.TaskId, new SubmitTaskRequest("First draft of the guide", "https://docs.example.invalid/guide", [new FileInput("guide.pdf", "application/pdf", submissionPdf.Length, submissionPdf)])));
     var s1 = sub1.Value!.Weeks[0].Tasks.First(t => t.TaskId == task1.TaskId).Submissions[0];
     Check("the student submits version 1 with a link and a PDF", sub1.Succeeded && s1 is { VersionNumber: 1, TaskRevision: 2, WorkUrl: "https://docs.example.invalid/guide" } && s1.Files.Count == 1, SayT(sub1));
+    var workDownload = await Tr(t => t.DownloadPdfAsync(companyAdmin, s1.Files.Single().FileId));
+    Check("the host company can download the student's PDF byte for byte", workDownload.Value is { FileName: "guide.pdf" } work && work.Content.SequenceEqual(submissionPdf));
+    Check("a different student cannot download the submission PDF", (await Tr(t => t.DownloadPdfAsync(bStudentUser, s1.Files.Single().FileId))).Failure == AccountFailure.NotFound);
     Check("work is not reviewed until the company reviews it, and a week is not reportable yet", s1.Outcome is null);
     var earlyReport = await Tr(t => t.SubmitReportAsync(companyAdmin, w1.WeekId, new SubmitReportRequest("Good week")));
     Check("the week cannot be reported while a task is not Completed", IsT(earlyReport, AccountFailure.Invalid) && earlyReport.Message.Contains("Completed"), SayT(earlyReport));
@@ -867,6 +884,8 @@ try
     Check("a reviewed submission cannot be reviewed again", IsT(await Tr(t => t.ReviewTaskAsync(companyAdmin, s1.SubmissionId, new ReviewTaskRequest("Completed", null))), AccountFailure.Invalid));
     var sub2 = await Tr(t => t.SubmitTaskAsync(studentUser, task1.TaskId, new SubmitTaskRequest("Second draft with VPN steps", null, null)));
     var tv = sub2.Value!.Weeks[0].Tasks.First(t => t.TaskId == task1.TaskId);
+    Check("a previous submission version keeps its downloadable PDF",
+        (await Tr(t => t.DownloadPdfAsync(companyAdmin, tv.Submissions[0].Files.Single().FileId))).Value?.Content.SequenceEqual(submissionPdf) == true);
     Check("the student resubmits as version 2 and version 1 with its feedback is kept", tv.Submissions.Count == 2 && tv.Submissions[0] is { VersionNumber: 1, Feedback: "Add the VPN steps" } && tv.Submissions[1] is { VersionNumber: 2, Outcome: null }, SayT(sub2));
     Check("only the latest version can be reviewed", IsT(await Tr(t => t.ReviewTaskAsync(companyAdmin, s1.SubmissionId, new ReviewTaskRequest("Completed", null))), AccountFailure.Invalid));
     var s2Id = tv.Submissions[1].SubmissionId;

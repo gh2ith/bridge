@@ -17,9 +17,13 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.11.2/font/bootstrap-icons.css" rel="stylesheet" />
 
-  <link rel="stylesheet" href="/page-assets/login/login.css?v=original-colors-4">
+  <link rel="stylesheet" href="/page-assets/login/login.css" asp-append-version="true">
 
   <script src="/page-assets/login/login.js?v=site-system-3" defer></script>
+  @if (Model.UseClerk)
+  {
+    <script src="~/page-assets/login/clerk-sign-in.js" asp-append-version="true" defer></script>
+  }
   <link rel="stylesheet" href="/shared/css/interactions.css?v=portal-clean-2">
   <link rel="stylesheet" href="/shared/css/typography.css?v=project-type-89">
   <link rel="stylesheet" href="/shared/css/interface-craft.css?v=craft-1">
@@ -27,7 +31,7 @@
 <div class="login-page">
     <div class="lb-ambience" aria-hidden="true"></div>
 
-    <div class="lb-container">
+    <div class="lb-container @(Model.UseClerk ? "lb-clerk-layout" : "")">
 
       <section class="lb-badge-panel" aria-label="Interactive Academic Identity Badge Visual">
 
@@ -49,6 +53,8 @@
           </a>
         </header>
 
+        @if (!Model.UseClerk)
+        {
         <div class="lb-deco-item lb-deco-1" aria-hidden="true">
           <div class="lb-deco-icon"><i class="bi bi-mortarboard-fill"></i></div>
           <div class="lb-deco-text">
@@ -80,6 +86,8 @@
             <span class="lb-deco-desc">Masterpiece Project</span>
           </div>
         </div>
+
+        }
 
         <div class="lb-stage-area">
 
@@ -248,10 +256,20 @@
         <div class="lb-form-container">
 
           <div class="lb-top-nav-bar">
-            <div class="lb-portal-pill">
-              <span class="lb-portal-pill-dot"></span>
-              <span>Administrator-managed access</span>
-            </div>
+            @if (Model.UseClerk)
+            {
+              <a href="/" class="lb-clerk-mobile-brand">
+                <img src="/assets/bridgeway-support-cap.svg" alt="" width="32" height="32">
+                <span>Bridgeway</span>
+              </a>
+            }
+            else
+            {
+              <div class="lb-portal-pill">
+                <span class="lb-portal-pill-dot"></span>
+                <span>Administrator-managed access</span>
+              </div>
+            }
             <div class="d-flex align-items-center gap-2">
               <button class="lb-theme-btn" id="loginThemeToggle" aria-label="Toggle dark mode" title="Toggle dark / light theme">
                 <i class="bi bi-moon-stars" id="loginThemeIcon"></i>
@@ -263,11 +281,16 @@
             </div>
           </div>
 
+          @if (Model.UseClerk)
+          {
+            <partial name="_ClerkSignIn" />
+          }
+          else
+          {
           <div class="lb-header-block">
             <h1 class="lb-title">Sign in to Bridgeway</h1>
             <p class="lb-subtitle">Choose your role, then use your administrator-provided account.</p>
           </div>
-
           <div class="lb-roles-section" aria-label="Select Platform Role">
             <div class="lb-roles-grid" role="radiogroup" aria-label="Platform Roles">
 
@@ -388,6 +411,7 @@
             </div>
 
           </div>
+          }
 
         </div>
       </section>

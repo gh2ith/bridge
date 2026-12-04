@@ -27,12 +27,13 @@
     const C=window.BridgewayCycle,directory=window.BridgewayCollegeDirectory;
     if(!directory)return;
     const {E,A,B}=C,body=E('div'),input=C.field('Student file · CSV or Excel (.xlsx), up to 2 MB','','file');input.input.accept='.csv,.xlsx';
+    const minimum = Number(document.documentElement.dataset.passwordMinimum || 12);
     const password=C.field('Temporary password for this batch','','password');
     password.input.required=true;
-    password.input.minLength=12;
+    password.input.minLength=minimum;
     password.input.autocomplete='new-password';
     password.input.dataset.credential='true';
-    const passwordNote=E('p','Use at least 12 characters. Every student must replace this password at first sign-in.','cycle-muted');
+    const passwordNote=E('p',`Use at least ${minimum} characters. Every student must replace this password at first sign-in.`,'cycle-muted');
     passwordNote.id='student-import-password-note';
     password.input.setAttribute('aria-describedby',passwordNote.id);
     const intro=E('p','Review the file before creating accounts. Students start with Active accounts.','cycle-muted');
@@ -69,8 +70,8 @@
     const confirm=B('Import students',async()=>{
       if(busy||!checked.length||checked.some(record=>record.errors.length))return;
       error.textContent='';
-      if(password.input.value.length<12){
-        error.textContent='Use at least 12 characters for the temporary password.';
+      if(password.input.value.length<minimum){
+        error.textContent=`Use at least ${minimum} characters for the temporary password.`;
         password.input.focus();
         return;
       }

@@ -88,13 +88,14 @@
     });
     const access=body.lastElementChild.querySelector('.managed-account-grid'),role=E('div',null,'managed-account-role');role.append(E('span','Account role'),E('strong',roles[type]));access.append(role);
     if(!existing){
+      const minimum = Number(document.documentElement.dataset.passwordMinimum || 12);
       ['Temporary password','Confirm temporary password'].forEach((label,i)=>{
-        const wrap=E('div',null,'cycle-field'),input=E('input'),lab=E('label',label+' *');input.type='password';input.id='managed-password-'+i;input.autocomplete='new-password';input.minLength=12;input.required=true;lab.htmlFor=input.id;
+        const wrap=E('div',null,'cycle-field'),input=E('input'),lab=E('label',label+' *');input.type='password';input.id='managed-password-'+i;input.autocomplete='new-password';input.minLength=minimum;input.required=true;lab.htmlFor=input.id;
         const control=E('div',null,'managed-password-control'),toggle=E('button',null,'managed-password-toggle'),icon=E('i',null,'bi bi-eye');icon.setAttribute('aria-hidden','true');toggle.type='button';toggle.append(icon);toggle.setAttribute('aria-label',`Show ${label.toLowerCase()}`);toggle.setAttribute('aria-controls',input.id);toggle.setAttribute('aria-pressed','false');
         toggle.addEventListener('click',()=>{const visible=input.type==='password';input.type=visible?'text':'password';toggle.setAttribute('aria-pressed',String(visible));toggle.setAttribute('aria-label',`${visible?'Hide':'Show'} ${label.toLowerCase()}`);icon.className=visible?'bi bi-eye-slash':'bi bi-eye';});
         input.dataset.credential='true';control.append(input,toggle);wrap.append(lab,control);access.append(wrap);inputs.set(i?'confirmPassword':'password',input);
       });
-      const note=E('p','Use at least 12 characters. The account holder must replace the temporary password at first sign-in.','managed-account-access-note');body.lastElementChild.append(note);
+      const note=E('p',`Use at least ${minimum} characters. The account holder must replace the temporary password at first sign-in.`,'managed-account-access-note');body.lastElementChild.append(note);
     }
     const error=E('p',null,'managed-account-error');error.setAttribute('role','alert');form.append(body,error);
     const footer=E('footer',null,'managed-account-footer'),cancel=E('button','Cancel','cycle-button'),submit=E('button',existing?'Save changes':'Create account','cycle-button is-primary');cancel.type='button';submit.type='submit';footer.append(cancel,submit);form.append(footer);

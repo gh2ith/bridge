@@ -1,0 +1,54 @@
+<section class="lb-clerk-content" aria-labelledby="bridgeway-auth-title" id="bridgeway-auth">
+  <div class="lb-clerk-heading">
+    <h1 id="bridgeway-auth-title" tabindex="-1">Sign in to Bridgeway</h1>
+    <p id="bridgeway-auth-description">Use the account provided by your administrator.</p>
+  </div>
+  <form id="bridgeway-auth-form" method="post" aria-describedby="bridgeway-auth-description">
+    <div class="lb-clerk-account" id="bridgeway-auth-account" hidden>
+      <span class="lb-clerk-account-initials" id="bridgeway-auth-account-initials" aria-hidden="true"></span>
+      <span class="lb-clerk-account-email" id="bridgeway-auth-account-email"></span>
+      <button type="button" class="lb-clerk-link" data-auth-action="change" hidden disabled>Change</button>
+    </div>
+    <div class="lb-clerk-field" data-auth-field="email">
+      <label for="bridgeway-auth-email">Email address</label>
+      <input id="bridgeway-auth-email" type="email" autocomplete="username" autocapitalize="none"
+             spellcheck="false" maxlength="254" required>
+    </div>
+    <div class="lb-clerk-field" data-auth-field="password" hidden>
+      <div class="lb-clerk-label-row">
+        <label for="bridgeway-auth-password">Password</label>
+        <button type="button" class="lb-clerk-link" data-auth-action="recover" hidden disabled>Forgot password?</button>
+      </div>
+      <div class="lb-clerk-password">
+        <input id="bridgeway-auth-password" type="password" autocomplete="current-password" required disabled>
+        <button type="button" class="lb-clerk-icon" id="bridgeway-auth-show" aria-label="Show password" aria-pressed="false" disabled>
+          <i class="bi bi-eye" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+    <div class="lb-clerk-field" data-auth-field="code" hidden>
+      <label for="bridgeway-auth-code">Verification code</label>
+      <input id="bridgeway-auth-code" type="text" inputmode="numeric" autocomplete="one-time-code"
+             pattern="[0-9]{6}" maxlength="6" required disabled>
+    </div>
+    <div id="clerk-captcha"></div>
+    <p id="bridgeway-auth-error" class="lb-clerk-error" role="alert" tabindex="-1" hidden></p>
+    <button class="lb-clerk-submit" id="bridgeway-auth-submit" type="submit">Continue</button>
+    <div class="lb-clerk-alt" data-auth-group="email">
+      <span class="lb-clerk-or">or</span>
+      <button type="button" class="lb-clerk-secondary" data-auth-action="email">
+        <i class="bi bi-envelope" aria-hidden="true"></i>
+        <span>Email me a sign-in code</span>
+      </button>
+    </div>
+    <div class="lb-clerk-actions">
+      <button type="button" class="lb-clerk-link" data-auth-action="back" hidden disabled>Back to sign in</button>
+      <button type="button" class="lb-clerk-link" data-auth-action="resend" hidden disabled>Resend code</button>
+    </div>
+  </form>
+  <button type="button" class="lb-clerk-submit" id="bridgeway-auth-sign-out" hidden>Use another account</button>
+  <p id="bridgeway-auth-status" class="lb-clerk-status" role="status" hidden></p>
+</section>
+<footer class="lb-clerk-footer">
+  <span>No account yet? Your college or the Bridgeway administrator creates it for you.</span>
+</footer>

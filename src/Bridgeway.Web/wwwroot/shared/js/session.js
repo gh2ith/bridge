@@ -5,6 +5,10 @@
   const token = () => document.querySelector('meta[name="request-verification-token"]')?.content || '';
 
   function signOut() {
+    if (window.BridgewayClerk) {
+      window.BridgewayClerk.signOut().catch(() => window.alert('Could not sign out. Try again.'));
+      return;
+    }
     // The form is built only when needed, so page scripts that select forms never see it.
     const form = document.createElement('form');
     form.method = 'post';

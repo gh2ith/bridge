@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.ComponentModel.DataAnnotations;
 using Bridgeway.Web.Data;
 using Bridgeway.Web.Identity;
@@ -9,37 +10,61 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Bridgeway.Web.Pages.Account;
 
-/// <summary>Where a person replaces the temporary password an administrator set, or changes their password later.</summary>
+/// <summary>
+/// Where a person replaces the temporary password an administrator set, changes their password later,
+/// or, after opening the reset link from their email, chooses a new one without the current password.
+/// </summary>
 [Authorize]
 public sealed class ChangePasswordModel(
     UserManager<BridgewayUser> users,
     SignInManager<BridgewayUser> signIn,
-    BridgewayDbContext db) : BridgewayPageModel("change-password")
+    BridgewayDbContext db,
+    ClerkSettings clerk,
+    ClerkAccounts clerkAccounts) : BridgewayPageModel("change-password")
 {
     [BindProperty, DataType(DataType.Password)] public string CurrentPassword { get; set; } = "";
     [BindProperty, DataType(DataType.Password)] public string NewPassword { get; set; } = "";
     [BindProperty, DataType(DataType.Password)] public string ConfirmPassword { get; set; } = "";
+    /// <summary>Set by the reset link flow. Only honoured for a Clerk session confirmed in the last few minutes.</summary>
+    [BindProperty(SupportsGet = true)] public bool Reset { get; set; }
 
+    public bool UseClerk => clerk.Enabled;
     public bool IsTemporary { get; private set; }
+    public bool IsReset { get; private set; }
     public string? Error { get; private set; }
-    public int MinimumLength => BridgewayIdentityExtensions.MinimumPasswordLength;
+    public int MinimumLength => UseClerk ? ClerkAccounts.MinimumPasswordLength : BridgewayIdentityExtensions.MinimumPasswordLength;
 
     public async Task<IActionResult> OnGetAsync()
     {
         var user = await users.GetUserAsync(User);
         if (user is null) return RedirectToPage("/Account/Login");
         IsTemporary = user.MustChangePassword;
+        IsReset = Reset && RecentlyConfirmed();
+        if (Reset && !IsReset)
+            Error = "Your reset link has expired. Enter your current password below, or sign out and request a new link.";
         return Page();
     }
+
+    /// <summary>The Clerk session was confirmed (for example by the emailed reset link) within the reset window.</summary>
+    private bool RecentlyConfirmed() =>
+        UseClerk
+        && int.TryParse(User.FindFirstValue(BridgewayClerkExtensions.FirstFactorAgeClaim), out var minutes)
+        && minutes is >= 0 and <= BridgewayClerkExtensions.ResetWindowMinutes;
 
     public async Task<IActionResult> OnPostAsync()
     {
         var user = await users.GetUserAsync(User);
         if (user is null) return RedirectToPage("/Account/Login");
         IsTemporary = user.MustChangePassword;
+        IsReset = Reset && RecentlyConfirmed();
+        // The reset window closed while the form was open: ask for the current password instead.
+        if (Reset && !IsReset && CurrentPassword.Length == 0)
+            return Fail("Your reset link has expired. Enter your current password below, or sign out and request a new link.");
 
         if (NewPassword != ConfirmPassword) return Fail("The new password and its confirmation do not match.");
-        if (NewPassword == CurrentPassword) return Fail("Choose a different password from your current one.");
+        if (!IsReset && NewPassword == CurrentPassword) return Fail("Choose a different password from your current one.");
+
+        if (UseClerk) return await ChangeClerkPasswordAsync(user);
 
         var result = await users.ChangePasswordAsync(user, CurrentPassword, NewPassword);
         if (!result.Succeeded)
@@ -57,6 +82,30 @@ public sealed class ChangePasswordModel(
             return Redirect(SignInRoutes.Login);
         }
         return Redirect(dashboard);
+    }
+
+    private async Task<IActionResult> ChangeClerkPasswordAsync(BridgewayUser user)
+    {
+        if (NewPassword.Length is < ClerkAccounts.MinimumPasswordLength or > 72)
+            return Fail($"Use {MinimumLength} to 72 characters for the new password.");
+        var account = await db.UserAccounts.AsNoTracking().SingleAsync(a => a.UserId == user.Id);
+        if (account.ExternalAuthSubject is not { } subject) return Fail("This account has no linked Clerk login.");
+        try
+        {
+            if (!IsReset && !await clerkAccounts.VerifyPasswordAsync(subject, CurrentPassword, HttpContext.RequestAborted))
+                return Fail("Your current password is incorrect.");
+            await clerkAccounts.SetPasswordAsync(subject, NewPassword, CancellationToken.None);
+        }
+        catch (ClerkAccountException ex) { return Fail(ex.UserMessage); }
+        if (user.MustChangePassword)
+        {
+            user.MustChangePassword = false;
+            var update = await users.UpdateAsync(user);
+            if (!update.Succeeded)
+                return Fail("Clerk changed the password. Retry this step using the new password as your current password.");
+        }
+        // Clerk signs out every session after a password change, so the person signs in again with the new password.
+        return Redirect(SignInRoutes.Login + "?password=updated");
     }
 
     private PageResult Fail(string message)

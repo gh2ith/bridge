@@ -27,6 +27,7 @@ builder.Services.AddDbContext<BridgewayDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("BridgewayApp")));
 // Account rules. Sign-in now supplies a trusted actor, but nothing exposes them over HTTP yet.
 builder.Services.AddBridgewayIdentity();
+builder.Services.AddBridgewayClerk(builder.Configuration, builder.Environment);
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<AccountManagementService>();
 builder.Services.AddScoped<ProfileService>();

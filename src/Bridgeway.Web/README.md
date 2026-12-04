@@ -10,7 +10,7 @@ dotnet run --project src/Bridgeway.Web --launch-profile Bridgeway
 dotnet publish src/Bridgeway.Web -c Release -o output/publish/Bridgeway.Web
 ```
 
-The default development address is `http://127.0.0.1:8080`. Keep this exact origin when continuing existing browser-local work. `localhost`, HTTPS and other ports have separate browser storage. Stop any older static server using port 8080 before starting this application. The optional HTTPS profile requires trusting the ASP.NET Core development certificate.
+The default development address is `http://localhost:8081`. Use the configured origin for Clerk sign-in. The optional HTTPS profile requires trusting the ASP.NET Core development certificate.
 
 ## Editing
 
@@ -38,11 +38,37 @@ Company Applications and College RegisterStudent routes redirect into the existi
 
 ## Persistence and backend scope
 
-ASP.NET Core now serves and renders the frontend. The existing workflows still use browser-local persistence; this migration does not connect them to SQL Server, implement backend identity, authenticate users, upload attachments, send invitations or enable cross-device synchronization. Existing database scripts and the installed Bridgeway database are unchanged. No passwords or legacy credential fixture files are included in the public web root.
+The signed-in Razor portals use Clerk and the SQL Server application database. Apply the EF Core migrations to the configured database before running a new build:
+
+```powershell
+dotnet ef database update --project src/Bridgeway.Web
+```
+
+Company task attachments and student submission PDFs are stored in SQL Server. Each PDF is limited to 1 MB, and each student submission can include up to five PDFs. Placements control who can download an attachment. Older metadata-only entries retain their filenames and need the original files to be attached again in an editable week or new submission version.
 
 Courses, checkout and AI matching retain their existing unconnected behavior. Implement their backend services separately using the established database and workflow requirements. Read the repository's `AGENTS.md` before changing any behavior.
 
-The database reference exposes only its diagrams and four allowlisted schema/setup documents. Before external deployment, decide whether developer documentation should be published and add proper authentication and role authorization to the application. Development role selection is presentation context only.
+The database reference exposes only its diagrams and four allowlisted schema/setup documents. Before external deployment, decide whether to expose the database reference.
+
+## Clerk authentication
+
+The default `Bridgeway` profile uses Clerk at `http://localhost:8081/Account/Login`. On the provisioned workstation, .NET user-secrets contain the development instance settings and a connection to `Bridgeway_Validation_Clerk`. The five role email aliases are `platform`, `college`, `company`, `supervisor` and `student`, each followed by `+clerk_test@example.com`. Use the generated test password and enter Clerk’s development verification code `424242` if prompted. Test passwords are stored in `%USERPROFILE%/.codex/local-accounts/bridgeway-clerk-pilot.accounts.dpapi`, encrypted for the current Windows user.
+
+Password reset uses an emailed link. On the sign-in page, “Forgot password?” sends a Clerk sign-in link to the account email. Opening it in the same browser signs the person in and opens `/Account/ChangePassword?reset=true`. That page accepts a new password without the current one only when Clerk confirmed the session within the last 10 minutes (the first value of the session token’s `fva` claim). Otherwise it asks for the current password. After the change, Clerk signs out every session and the person signs in with the new password. In the Clerk Dashboard, enable **Email verification link** as a sign-in option under User & authentication › Email, and keep **Require the same device and browser** on.
+
+Bridgeway manages roles and organization boundaries in SQL Server. Clerk handles authentication, password updates, and session revocation. Administrators continue to create, import, update and deactivate accounts in Bridgeway. Each Clerk login is linked to its Bridgeway record through `ExternalAuthSubject`. The `Bridgeway Legacy` profile is available for rollback on the original development database.
+
+Set these values using .NET user-secrets for development or environment variables on the server for production.
+
+| Environment variable | Purpose |
+| --- | --- |
+| `Clerk__Issuer` | HTTPS Frontend API URL for the Clerk instance. |
+| `Clerk__Origin` | Exact application origin, including the scheme and port. Production requires HTTPS. |
+| `Clerk__PublishableKey` | Publishable key for the same Clerk instance. |
+| `Clerk__SecretKey` | Server-only key for the same Clerk instance. |
+| `ConnectionStrings__BridgewayApp` | Application SQL Server connection string. |
+
+Use a Clerk instance with restricted signup, administratively managed email addresses, and password authentication. Match the instance to the environment using test keys in development and live keys in production. Apply EF Core migrations before starting the app. Run `dotnet run --project tools/BootstrapPlatformAdmin` for a database with no Platform Admin. For production, pass `-- --production` and supply the production environment variables to the command.
 
 ## Migration verification
 

@@ -7,22 +7,27 @@ using Bridgeway.Web.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
-// Creates the first Platform Admin. Nothing is hardcoded: the name, email and password are typed by the
-// person who will use them. The password is read without echo, is never an argument or a file, and only
-// its hash is stored. Refuses to run if a Platform Admin already exists, so it cannot add a second one.
-//
-// Optional: --connection "<connection string>" to use another database. By default it reads the
-// BridgewayApp connection string from src/Bridgeway.Web/appsettings.Development.json.
-
-var connection = ConnectionFromArguments(args) ?? ConnectionFromAppSettings();
-if (connection is null) return Fail("No connection string found. Pass --connection \"<connection string>\".");
+// Bootstrap only the first Platform Admin in the configured database. Password entry is hidden.
+var legacy = args.Contains("--legacy");
+var production = args.Contains("--production");
+var configBuilder = new ConfigurationBuilder();
+if (!production) configBuilder.AddUserSecrets(typeof(BridgewayDbContext).Assembly, optional: true);
+var configuration = configBuilder.AddEnvironmentVariables().Build();
+var connection = ConnectionFromArguments(args) ?? configuration.GetConnectionString("BridgewayApp") ?? (production ? null : ConnectionFromAppSettings());
+if (connection is null) return Fail("Provide the Bridgeway SQL Server connection string.");
+var clerkSecret = configuration["Clerk:SecretKey"];
+if (!legacy && clerkSecret?.StartsWith(production ? "sk_live_" : "sk_test_", StringComparison.Ordinal) != true)
+    return Fail("Set the Clerk secret key for this environment in server configuration.");
+var minimumPasswordLength = legacy ? BridgewayIdentityExtensions.MinimumPasswordLength : ClerkAccounts.MinimumPasswordLength;
 
 var services = new ServiceCollection();
 services.AddLogging(b => b.SetMinimumLevel(LogLevel.Warning));
 services.AddDbContext<BridgewayDbContext>(o => o.UseSqlServer(connection));
 services.AddBridgewayIdentity();
+services.AddHttpClient<ClerkAccounts>(client => ClerkAccounts.ConfigureClient(client, clerkSecret));
 await using var provider = services.BuildServiceProvider();
 await using var scope = provider.CreateAsyncScope();
 var db = scope.ServiceProvider.GetRequiredService<BridgewayDbContext>();
@@ -45,26 +50,41 @@ var email = Ask("Email (used to sign in): ").ToLowerInvariant();
 if (name.Length is 0 or > 160) return Fail("Enter a full name of up to 160 characters.");
 if (email.Length > 254 || !Regex.IsMatch(email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$")) return Fail("Enter a valid email address.");
 
-var password = AskSecret($"Password (at least {BridgewayIdentityExtensions.MinimumPasswordLength} characters): ");
+var password = AskSecret($"Password (at least {minimumPasswordLength} characters): ");
 var confirm = AskSecret("Confirm password: ");
+if (password.Length < minimumPasswordLength || !legacy && password.Length > 72)
+    return Fail("The password does not meet the minimum or maximum length.");
 if (password != confirm) return Fail("The passwords do not match. Nothing was created.");
 
-await using var transaction = await db.Database.BeginTransactionAsync();
 var account = new UserAccount { UserId = Guid.NewGuid(), Role = "PlatformAdmin", FullName = name, Email = email, Status = "Active" };
-db.UserAccounts.Add(account);
-await db.SaveChangesAsync();
-
-// The person chose this password themselves, so no change is forced at first sign-in.
-var signIn = new BridgewayUser { Id = account.UserId, UserName = email, Email = email, MustChangePassword = false };
-var created = await users.CreateAsync(signIn, password);
-if (!created.Succeeded)
+var clerk = scope.ServiceProvider.GetRequiredService<ClerkAccounts>();
+var attempted = false;
+var commitStarted = false;
+try
 {
-    await transaction.RollbackAsync();
-    return Fail(created.Errors.First().Description + " Nothing was created.");
+    await using var transaction = await db.Database.BeginTransactionAsync();
+    db.UserAccounts.Add(account);
+    await db.SaveChangesAsync();
+
+    // The administrator chooses this password themselves, so they can enter the portal immediately.
+    var signIn = new BridgewayUser { Id = account.UserId, UserName = email, Email = email };
+    var created = legacy ? await users.CreateAsync(signIn, password) : await users.CreateAsync(signIn);
+    if (!created.Succeeded) return Fail(created.Errors.First().Description + " Nothing was created.");
+    if (!legacy)
+    {
+        attempted = true;
+        account.ExternalAuthSubject = await clerk.CreateAsync(account.UserId, email, password, CancellationToken.None);
+    }
+    db.Histories.Add(new History { ActorId = null, EntityType = "Account", EntityId = account.UserId, Action = "Created", Reason = "First Platform Admin", DetailsJson = JsonSerializer.Serialize(new { role = "PlatformAdmin", bootstrap = true }) });
+    await db.SaveChangesAsync();
+    commitStarted = true;
+    await transaction.CommitAsync();
 }
-db.Histories.Add(new History { ActorId = null, EntityType = "Account", EntityId = account.UserId, Action = "Created", Reason = "First Platform Admin", DetailsJson = JsonSerializer.Serialize(new { role = "PlatformAdmin", bootstrap = true }) });
-await db.SaveChangesAsync();
-await transaction.CommitAsync();
+catch (ClerkAccountException ex) { return Fail(ex.UserMessage); }
+finally
+{
+    if (attempted && !commitStarted) await clerk.UndoCreationAsync(account.UserId, account.ExternalAuthSubject);
+}
 
 Console.WriteLine($"\nPlatform Admin created: {name} <{email}>. You can sign in with this email and the password you just entered.");
 return 0;

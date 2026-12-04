@@ -13,7 +13,7 @@ namespace Bridgeway.Web.Services.Accounts;
 /// session. Scope is checked here as well as by the route's policy: a college administrator can only act
 /// inside their own college, and Platform Admin manages only organizations and their administrators.
 /// </summary>
-public sealed class AccountManagementService(BridgewayDbContext db, UserManager<BridgewayUser> users)
+public sealed class AccountManagementService(BridgewayDbContext db, UserManager<BridgewayUser> users, ClerkSettings? clerk = null, ClerkAccounts? clerkAccounts = null, ILogger<AccountManagementService>? logger = null)
 {
     private const string NotAllowed = "You do not have access to this.";
     private const string Changed = "This record was changed by someone else. Reload and try again.";
@@ -122,10 +122,10 @@ public sealed class AccountManagementService(BridgewayDbContext db, UserManager<
 
     public async Task<Outcome<CreatedAccount>> UpdateAccountAsync(Guid actorId, Guid userId, UpdateAccountRequest request, CancellationToken ct = default)
     {
-        var target = await db.UserAccounts.FirstOrDefaultAsync(u => u.UserId == userId, ct);
-        var denied = await CheckManageAsync<CreatedAccount>(actorId, target, ct);
+        var account = await db.UserAccounts.FirstOrDefaultAsync(u => u.UserId == userId, ct);
+        var denied = await CheckManageAsync<CreatedAccount>(actorId, account, ct);
         if (denied is not null) return denied;
-        target = target!;
+        var target = account!;
 
         var name = AccountService.Clean(request.FullName);
         var email = AccountService.Clean(request.Email).ToLowerInvariant();
@@ -165,10 +165,16 @@ public sealed class AccountManagementService(BridgewayDbContext db, UserManager<
         if (student is not null && !string.Equals(number, student.StudentNumber, StringComparison.Ordinal) && await db.Students.AnyAsync(s => s.CollegeId == student.CollegeId && s.StudentNumber == number && s.StudentId != student.StudentId, ct))
             return Outcome<CreatedAccount>.Fail(AccountFailure.Duplicate, AccountService.StudentNumberTaken);
 
+        var oldEmail = target.Email;
+        var clerkSubject = target.ExternalAuthSubject;
+        var emailChanged = !string.Equals(email, oldEmail, StringComparison.Ordinal);
+        if (clerk?.Enabled == true && emailChanged && clerkSubject is null)
+            return Outcome<CreatedAccount>.Fail(AccountFailure.Invalid, "This account has no linked Clerk login.");
+
+        var clerkEmailAttempted = false;
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         try
         {
-            var emailChanged = !string.Equals(email, target.Email, StringComparison.Ordinal);
             if (emailChanged)
             {
                 // The email is part of a unique key, which EF will not modify through the tracked entity.
@@ -201,8 +207,27 @@ public sealed class AccountManagementService(BridgewayDbContext db, UserManager<
                     if (!set.Succeeded) { await transaction.RollbackAsync(ct); db.ChangeTracker.Clear(); return Outcome<CreatedAccount>.Fail(AccountFailure.Invalid, set.Errors.First().Description); }
                 }
             }
-            await transaction.CommitAsync(ct);
+            if (clerk?.Enabled == true && emailChanged)
+            {
+                clerkEmailAttempted = true;
+                await clerkAccounts!.ReplaceEmailAsync(clerkSubject!, email, oldEmail, ct);
+            }
+            await transaction.CommitAsync(CancellationToken.None);
             return Outcome<CreatedAccount>.Ok(new CreatedAccount(userId, target.OrganizationId, student?.StudentId ?? supervisor?.SupervisorId, supervisor?.StaffNumber));
+        }
+        catch (ClerkAccountException ex)
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+            db.ChangeTracker.Clear();
+            if (clerkEmailAttempted) await RestoreClerkEmailAsync(clerkSubject!, oldEmail, email, userId);
+            return Outcome<CreatedAccount>.Fail(ex.Duplicate ? AccountFailure.Duplicate : AccountFailure.Invalid, ex.UserMessage);
+        }
+        catch (OperationCanceledException) when (clerkEmailAttempted)
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+            db.ChangeTracker.Clear();
+            await RestoreClerkEmailAsync(clerkSubject!, oldEmail, email, userId);
+            throw;
         }
         catch (DbUpdateConcurrencyException) { db.ChangeTracker.Clear(); return Outcome<CreatedAccount>.Fail(AccountFailure.Conflict, Changed); }
         catch (Exception ex) when (ex is DbUpdateException or Microsoft.Data.SqlClient.SqlException && ex.GetBaseException() is Microsoft.Data.SqlClient.SqlException { Number: 2627 or 2601 })
@@ -219,24 +244,60 @@ public sealed class AccountManagementService(BridgewayDbContext db, UserManager<
         }
     }
 
+    private async Task RestoreClerkEmailAsync(string subject, string oldEmail, string attemptedEmail, Guid userId)
+    {
+        try { await clerkAccounts!.ReplaceEmailAsync(subject, oldEmail, attemptedEmail, CancellationToken.None); }
+        catch (ClerkAccountException)
+        {
+            logger?.LogError("Could not restore the Clerk sign-in email for Bridgeway account {UserId}.", userId);
+        }
+    }
+
     public async Task<Outcome<bool>> SetAccountStatusAsync(Guid actorId, Guid userId, string status, CancellationToken ct = default)
     {
         if (status is not ("Active" or "Suspended")) return Outcome<bool>.Fail(AccountFailure.Invalid, "Status must be Active or Suspended.");
-        var target = await db.UserAccounts.FirstOrDefaultAsync(u => u.UserId == userId, ct);
-        var denied = await CheckManageAsync<bool>(actorId, target, ct);
+        var account = await db.UserAccounts.FirstOrDefaultAsync(u => u.UserId == userId, ct);
+        var denied = await CheckManageAsync<bool>(actorId, account, ct);
         if (denied is not null) return denied;
         if (userId == actorId) return Outcome<bool>.Fail(AccountFailure.Forbidden, "You cannot change the status of your own account.");
-        target = target!;
-        if (target.Status == status) return Outcome<bool>.Ok(true);
+        var target = account!;
+        var statusChanged = target.Status != status;
+        var subject = clerk?.Enabled == true ? target.ExternalAuthSubject : null;
+        if (!statusChanged && subject is null) return Outcome<bool>.Ok(true);
 
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         target.Status = status;
-        db.Histories.Add(Entry(actorId, "Account", userId, status == "Suspended" ? "Suspended" : "Reactivated", null, new { role = target.Role }));
-        await db.SaveChangesAsync(ct);
-        // A new security stamp ends the person's open sessions at their next check.
-        var signIn = await users.FindByIdAsync(userId.ToString());
-        if (signIn is not null) await users.UpdateSecurityStampAsync(signIn);
-        await transaction.CommitAsync(ct);
+        if (statusChanged)
+            db.Histories.Add(Entry(actorId, "Account", userId, status == "Suspended" ? "Suspended" : "Reactivated", null, new { role = target.Role }));
+        // Hold the SQL account row until the remote operation and local update finish.
+        db.Entry(target).Property(u => u.Status).IsModified = true;
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateConcurrencyException) { db.ChangeTracker.Clear(); return Outcome<bool>.Fail(AccountFailure.Conflict, Changed); }
+
+        if (subject is not null)
+        {
+            try
+            {
+                var suspend = status == "Suspended";
+                // If a previous suspension reached only SQL during an outage, revoke old sessions before reactivation.
+                if (!suspend && statusChanged) await clerkAccounts!.SetSuspensionAsync(subject, true, CancellationToken.None);
+                await clerkAccounts!.SetSuspensionAsync(subject, suspend, CancellationToken.None);
+            }
+            catch (ClerkAccountException ex)
+            {
+                if (status == "Suspended") await transaction.CommitAsync(CancellationToken.None);
+                db.ChangeTracker.Clear();
+                return Outcome<bool>.Fail(AccountFailure.Invalid, status == "Suspended"
+                    ? "Bridgeway access is suspended. Clerk could not revoke sessions. Retry the suspension to finish."
+                    : ex.UserMessage);
+            }
+        }
+        else
+        {
+            var signIn = await users.FindByIdAsync(userId.ToString());
+            if (signIn is not null) await users.UpdateSecurityStampAsync(signIn);
+        }
+        await transaction.CommitAsync(CancellationToken.None);
         return Outcome<bool>.Ok(true);
     }
 

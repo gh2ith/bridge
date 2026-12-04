@@ -95,30 +95,38 @@ public sealed partial class AccountService
             }
         }
 
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var attempted = new List<UserAccount>();
+        var commitStarted = false;
         try
         {
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
             db.UserAccounts.AddRange(accounts);
             await db.SaveChangesAsync(ct);
-            foreach (var signIn in signIns)
-            {
-                var created = await users.CreateAsync(signIn, password);
-                if (!created.Succeeded)
-                {
-                    await transaction.RollbackAsync(ct);
-                    db.ChangeTracker.Clear();
-                    return Outcome<ImportResult>.Fail(AccountFailure.Invalid, created.Errors.First().Description + " No students were created.");
-                }
-            }
             db.AddRange(children);
             await db.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
+            for (var i = 0; i < accounts.Count; i++)
+            {
+                var created = await ProvisionSignInAsync(accounts[i], signIns[i], password, attempted, ct);
+                if (!created.Succeeded)
+                    return Outcome<ImportResult>.Fail(AccountFailure.Invalid, created.Errors.First().Description + " No students were created.");
+            }
+            await db.SaveChangesAsync(ct);
+            commitStarted = true;
+            await transaction.CommitAsync(CancellationToken.None);
             return Outcome<ImportResult>.Ok(new ImportResult(accounts.Count, []));
+        }
+        catch (ClerkAccountException ex)
+        {
+            return Outcome<ImportResult>.Fail(ex.Duplicate ? AccountFailure.Duplicate : AccountFailure.Invalid, ex.UserMessage + " No students were created in Bridgeway.");
         }
         catch (DbUpdateException ex) when (ex.GetBaseException() is Microsoft.Data.SqlClient.SqlException { Number: 2627 or 2601 } sql)
         {
-            db.ChangeTracker.Clear();
             return Outcome<ImportResult>.Fail(AccountFailure.Duplicate, (sql.Message.Contains("UQ_Student_Number") ? StudentNumberTaken : EmailTaken) + " No students were created.");
+        }
+        finally
+        {
+            if (!commitStarted) await UndoClerkProvisioningAsync(attempted);
+            db.ChangeTracker.Clear();
         }
     }
 }

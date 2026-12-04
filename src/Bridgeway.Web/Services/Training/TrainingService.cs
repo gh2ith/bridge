@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using Bridgeway.Web.Data;
 using Bridgeway.Web.Data.Model;
@@ -18,7 +19,7 @@ public sealed class TrainingService(BridgewayDbContext db)
 {
     private const string NotAllowed = "You do not have access to this.";
     private const string Changed = "This record was changed by someone else. Reload and try again.";
-    private const long MaxPdfBytes = 1_048_576;
+    private const int MaxPdfBytes = 1_048_576;
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
     // =====================================================================================
@@ -176,7 +177,7 @@ public sealed class TrainingService(BridgewayDbContext db)
         return await SaveThenAsync(actorId, ctx.Week!.PlacementId, ct);
     }
 
-    /// <summary>Records a PDF the company attached to a task. Only its details are recorded.</summary>
+    /// <summary>Stores a PDF the company attached to a task.</summary>
     public async Task<Outcome<PlacementView>> AttachTaskFileAsync(Guid actorId, Guid weekId, Guid taskId, FileInput file, CancellationToken ct = default)
     {
         var ctx = await WeekAsync(actorId, weekId, "CompanyAdmin", ct);
@@ -185,7 +186,7 @@ public sealed class TrainingService(BridgewayDbContext db)
         if (!await db.WorkTasks.AnyAsync(t => t.TaskId == taskId && t.WeekId == weekId && t.RemovedAt == null, ct)) return Outcome<PlacementView>.Fail(AccountFailure.NotFound, "Task not found in this week.");
         var problem = ValidatePdf(file);
         if (problem is not null) return Outcome<PlacementView>.Fail(AccountFailure.Invalid, problem);
-        db.FileAssets.Add(new FileAsset { FileId = Guid.NewGuid(), OwnerId = actorId, Purpose = "TaskAttachment", TaskId = taskId, FileName = AccountService.Clean(file.FileName), MediaType = "application/pdf", ByteSize = file.ByteSize });
+        db.FileAssets.Add(StorePdf(actorId, file, taskId, null));
         return await SaveThenAsync(actorId, ctx.Week!.PlacementId, ct);
     }
 
@@ -226,10 +227,14 @@ public sealed class TrainingService(BridgewayDbContext db)
         var version = (await db.TaskSubmissions.Where(s => s.TaskId == taskId).MaxAsync(s => (int?)s.VersionNumber, ct) ?? 0) + 1;
         var submission = new TaskSubmission { SubmissionId = Guid.NewGuid(), TaskId = taskId, VersionNumber = version, TaskRevision = task.Revision, Description = description, WorkUrl = url, SubmittedBy = actorId };
         db.TaskSubmissions.Add(submission);
-        await db.SaveChangesAsync(ct);
-        db.FileAssets.AddRange(files.Select(f => new FileAsset { FileId = Guid.NewGuid(), OwnerId = actorId, Purpose = "Submission", SubmissionId = submission.SubmissionId, FileName = AccountService.Clean(f.FileName), MediaType = "application/pdf", ByteSize = f.ByteSize }));
+        db.FileAssets.AddRange(files.Select(file => StorePdf(actorId, file, null, submission.SubmissionId)));
         db.Histories.Add(Entry(actorId, "Task", taskId, "Work submitted", null, new { version, files = files.Count }));
-        return await SaveThenAsync(actorId, week.PlacementId, ct);
+        try { return await SaveThenAsync(actorId, week.PlacementId, ct); }
+        catch (DbUpdateException ex) when (ex.GetBaseException() is Microsoft.Data.SqlClient.SqlException { Number: 2627 or 2601 })
+        {
+            db.ChangeTracker.Clear();
+            return Outcome<PlacementView>.Fail(AccountFailure.Conflict, Changed);
+        }
     }
 
     /// <summary>The company reviews the latest version. Only Completed lets the week be reported; Changes requested needs feedback.</summary>
@@ -362,18 +367,7 @@ public sealed class TrainingService(BridgewayDbContext db)
     {
         var actor = await ActorAsync(actorId, ct);
         if (actor is null) return Outcome<IReadOnlyList<PlacementSummary>>.Fail(AccountFailure.Forbidden, NotAllowed);
-        IQueryable<Placement> query = actor.Role switch
-        {
-            "Student" => from p in db.Placements join s in db.Students on p.StudentId equals s.StudentId where s.UserId == actorId select p,
-            "CompanyAdmin" => db.Placements.Where(p => p.CompanyId == actor.OrganizationId),
-            "CollegeAdmin" => db.Placements.Where(p => p.CollegeId == actor.OrganizationId),
-            "Supervisor" => from p in db.Placements
-                            join a in db.AcademicAssignments on p.StudentId equals a.StudentId
-                            join sv in db.Supervisors on a.SupervisorId equals sv.SupervisorId
-                            where a.EndedAt == null && sv.UserId == actorId select p,
-            _ => db.Placements.Where(_ => false)
-        };
-        var placements = await (from p in query.AsNoTracking()
+        var placements = await (from p in ScopedPlacements(actor).AsNoTracking()
                                 join a in db.Applications on p.ApplicationId equals a.ApplicationId
                                 join c in db.Organizations on p.CompanyId equals c.OrganizationId
                                 orderby p.CreatedAt descending
@@ -386,6 +380,40 @@ public sealed class TrainingService(BridgewayDbContext db)
             return new PlacementSummary(x.p.PlacementId, x.p.StudentId, x.ProfileName, x.CompanyName, x.p.RoleTitle, x.p.Status, x.p.StartDate, x.p.RequiredHours,
                 mine.Sum(w => w.VerifiedHours ?? 0), mine.Count(w => w.Status == "Verified"), mine.Count);
         }).ToList());
+    }
+
+    private IQueryable<Placement> ScopedPlacements(UserAccount actor) => actor.Role switch
+    {
+        "Student" => from p in db.Placements join s in db.Students on p.StudentId equals s.StudentId where s.UserId == actor.UserId select p,
+        "CompanyAdmin" => db.Placements.Where(p => p.CompanyId == actor.OrganizationId),
+        "CollegeAdmin" => db.Placements.Where(p => p.CollegeId == actor.OrganizationId),
+        "Supervisor" => from p in db.Placements
+                        join a in db.AcademicAssignments on p.StudentId equals a.StudentId
+                        join sv in db.Supervisors on a.SupervisorId equals sv.SupervisorId
+                        where a.EndedAt == null && sv.UserId == actor.UserId select p,
+        _ => db.Placements.Where(_ => false)
+    };
+
+    public async Task<Outcome<PdfDownload>> DownloadPdfAsync(Guid actorId, Guid fileId, CancellationToken ct = default)
+    {
+        var actor = await ActorAsync(actorId, ct);
+        if (actor is null) return Outcome<PdfDownload>.Fail(AccountFailure.NotFound, "PDF unavailable.");
+
+        var files = db.FileAssets.AsNoTracking().Where(f => f.FileId == fileId && f.RemovedAt == null
+            && f.StorageState == "Available" && f.Content != null);
+        var taskFiles = files.Where(f => f.Purpose == "TaskAttachment").Select(f => new { f.TaskId, f.FileName, f.Content });
+        var submissionFiles = from file in files
+                              join submission in db.TaskSubmissions on file.SubmissionId equals submission.SubmissionId
+                              where file.Purpose == "Submission"
+                              select new { TaskId = (Guid?)submission.TaskId, file.FileName, file.Content };
+        var download = await (from file in taskFiles.Concat(submissionFiles)
+                              join task in db.WorkTasks on file.TaskId equals task.TaskId
+                              join week in db.PlacementWeeks on task.WeekId equals week.WeekId
+                              where task.RemovedAt == null && ScopedPlacements(actor).Any(p => p.PlacementId == week.PlacementId)
+                              select new PdfDownload(file.FileName, file.Content!)).FirstOrDefaultAsync(ct);
+        return download is null
+            ? Outcome<PdfDownload>.Fail(AccountFailure.NotFound, "PDF unavailable.")
+            : Outcome<PdfDownload>.Ok(download);
     }
 
     public async Task<Outcome<PlacementView>> GetAsync(Guid actorId, Guid placementId, CancellationToken ct = default)
@@ -414,20 +442,19 @@ public sealed class TrainingService(BridgewayDbContext db)
         var taskIds = tasks.Select(t => t.TaskId).ToList();
         var submissions = await db.TaskSubmissions.AsNoTracking().Where(s => taskIds.Contains(s.TaskId)).OrderBy(s => s.VersionNumber).ToListAsync(ct);
         var subIds = submissions.Select(s => s.SubmissionId).ToList();
-        var files = await db.FileAssets.AsNoTracking().Where(f => f.RemovedAt == null && ((f.TaskId != null && taskIds.Contains(f.TaskId.Value)) || (f.SubmissionId != null && subIds.Contains(f.SubmissionId.Value)))).ToListAsync(ct);
+        var files = await db.FileAssets.AsNoTracking().Where(f => f.RemovedAt == null && ((f.TaskId != null && taskIds.Contains(f.TaskId.Value)) || (f.SubmissionId != null && subIds.Contains(f.SubmissionId.Value)))).Select(f => new { f.TaskId, f.SubmissionId, View = new FileView(f.FileId, f.FileName, f.ByteSize, f.StorageState) }).ToListAsync(ct);
         var reported = reports.Select(r => r.WeekId).ToHashSet();
         var names = await (from a in db.Applications join c in db.Organizations on a.CompanyId equals c.OrganizationId join k in db.Organizations on a.CollegeId equals k.OrganizationId
                            where a.ApplicationId == placement.ApplicationId select new { a.ProfileName, Company = c.Name, College = k.Name }).FirstAsync(ct);
 
-        FileView F(FileAsset f) => new(f.FileId, f.FileName, f.ByteSize, f.StorageState);
         var weekViews = weeks.Select(w =>
         {
             var objectives = (JsonSerializer.Deserialize<List<StoredObjective>>(w.ObjectivesJson, Json) ?? []).Select(o => new ObjectiveView(o.ObjectiveId, o.Ordinal, o.Text, hide ? null : o.IsComplete, hide ? null : o.Evidence)).ToList();
             var taskViews = tasks.Where(t => t.WeekId == w.WeekId).Select(t =>
             {
                 var subs = submissions.Where(s => s.TaskId == t.TaskId).Select(s => new SubmissionView(s.SubmissionId, s.VersionNumber, s.TaskRevision, s.Description, s.WorkUrl, s.SubmittedAt, s.Outcome, s.Feedback, s.ReviewedAt,
-                    files.Where(f => f.SubmissionId == s.SubmissionId).Select(F).ToList())).ToList();
-                return new TaskView(t.TaskId, t.Title, t.Instructions, t.DueDate, t.Revision, files.Where(f => f.TaskId == t.TaskId).Select(F).ToList(), subs, subs.LastOrDefault()?.Outcome);
+                    files.Where(f => f.SubmissionId == s.SubmissionId).Select(f => f.View).ToList())).ToList();
+                return new TaskView(t.TaskId, t.Title, t.Instructions, t.DueDate, t.Revision, files.Where(f => f.TaskId == t.TaskId).Select(f => f.View).ToList(), subs, subs.LastOrDefault()?.Outcome);
             }).ToList();
             var reportViews = hide ? [] : reports.Where(r => r.WeekId == w.WeekId).Select(r => new ReportView(r.ReportId, r.SubmissionNumber, r.ReportedHours, r.CompanyFeedback, r.SubmittedAt,
                 (JsonSerializer.Deserialize<List<StoredObjective>>(r.ObjectivesJson, Json) ?? []).Select(o => new ObjectiveView(o.ObjectiveId, o.Ordinal, o.Text, o.IsComplete, o.Evidence)).ToList(), r.Decision, r.Notes, r.ReviewedAt)).ToList();
@@ -507,7 +534,24 @@ public sealed class TrainingService(BridgewayDbContext db)
         var name = AccountService.Clean(f.FileName);
         if (name.Length is 0 or > 255 || !name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) return "Attach a PDF file.";
         if (!string.Equals(f.MediaType, "application/pdf", StringComparison.OrdinalIgnoreCase)) return "Attach a PDF file.";
-        return f.ByteSize is <= 0 or > MaxPdfBytes ? "A PDF must be larger than 0 bytes and at most 1 MB." : null;
+        if (f.ByteSize is <= 0 or > MaxPdfBytes || f.Content is { Length: > MaxPdfBytes })
+            return "A PDF must be larger than 0 bytes and at most 1 MB.";
+        if (f.Content is null || f.Content.Length != f.ByteSize || !f.Content.AsSpan().StartsWith("%PDF-"u8))
+            return "Choose a valid PDF file.";
+        return null;
+    }
+
+    private static FileAsset StorePdf(Guid actorId, FileInput file, Guid? taskId, Guid? submissionId)
+    {
+        var id = Guid.NewGuid();
+        return new FileAsset
+        {
+            FileId = id, OwnerId = actorId, Purpose = taskId.HasValue ? "TaskAttachment" : "Submission",
+            TaskId = taskId, SubmissionId = submissionId, FileName = AccountService.Clean(file.FileName),
+            MediaType = "application/pdf", ByteSize = file.ByteSize, Content = file.Content,
+            StorageState = "Available", StorageProvider = "SqlServer", StorageKey = id.ToString("D"),
+            Sha256 = SHA256.HashData(file.Content!)
+        };
     }
 
     private async Task<Outcome<PlacementView>> SaveThenAsync(Guid actorId, Guid placementId, CancellationToken ct)

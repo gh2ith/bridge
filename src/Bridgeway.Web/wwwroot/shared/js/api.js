@@ -33,6 +33,26 @@
     throw apiError(data?.code || 'invalid', data?.message || 'Something went wrong. Try again.', data?.details, response.status);
   }
 
+  function pdfUpload(file) {
+    if (!/\.pdf$/i.test(file.name) || (file.type && file.type !== 'application/pdf')) {
+      return Promise.reject(new Error('Choose a PDF file.'));
+    }
+    if (!file.size || file.size > 1024 * 1024) {
+      return Promise.reject(new Error('A PDF must be larger than 0 bytes and at most 1 MB.'));
+    }
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.addEventListener('error', () => reject(new Error('The PDF could not be read. Choose the file again.')));
+      reader.addEventListener('load', () => resolve({
+        fileName: file.name,
+        mediaType: 'application/pdf',
+        byteSize: file.size,
+        content: reader.result.split(',', 2)[1]
+      }));
+      reader.readAsDataURL(file);
+    });
+  }
+
   // The signed-in person, as rendered by the server on every signed-in page.
   function user() {
     const meta = document.querySelector('meta[name="bridgeway-user"]');
@@ -46,6 +66,7 @@
     post: (url, body) => request('POST', url, body ?? {}),
     put: (url, body) => request('PUT', url, body ?? {}),
     patch: (url, body) => request('PATCH', url, body ?? {}),
+    pdfUpload,
     user
   };
 })();

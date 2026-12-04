@@ -2,7 +2,7 @@ namespace Bridgeway.Web.Services.Accounts;
 
 /// <summary>
 /// Details for a new college or company. The administrator becomes the organization's first account.
-/// The temporary password is used once to create the sign-in record. Only its hash is kept, and the person must replace it at first sign-in.
+/// The sign-in provider receives the temporary password, and Bridgeway requires replacement at first sign-in.
 /// </summary>
 public sealed record CreateOrganizationRequest(
     string Name,

@@ -1,4 +1,5 @@
 using Bridgeway.Web.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Bridgeway.Web.Services.Training;
 
 namespace Bridgeway.Web.Api;
@@ -9,6 +10,9 @@ namespace Bridgeway.Web.Api;
 /// </summary>
 public static class TrainingEndpoints
 {
+    // JSON encodes each PDF as base64, so allow room for five 1 MB files and the submission fields.
+    private const long MaxUploadRequestBytes = 8 * 1024 * 1024;
+
     public static void MapTrainingApi(this IEndpointRouteBuilder app)
     {
         var api = app.MapGroup("/api").RequireAuthorization(PortalPolicies.SignedIn).AddEndpointFilter<AntiforgeryFilter>();
@@ -35,13 +39,25 @@ public static class TrainingEndpoints
         api.MapDelete("/weeks/{weekId:guid}/tasks/{taskId:guid}", (Guid weekId, Guid taskId, HttpContext http, TrainingService training, CancellationToken ct) =>
             Act(http, async a => ApiResults.From(await training.RemoveTaskAsync(a, weekId, taskId, ct))));
         api.MapPost("/weeks/{weekId:guid}/tasks/{taskId:guid}/files", (Guid weekId, Guid taskId, HttpContext http, TrainingService training, FileInput body, CancellationToken ct) =>
-            Act(http, async a => ApiResults.From(await training.AttachTaskFileAsync(a, weekId, taskId, body, ct))));
+            Act(http, async a => ApiResults.From(await training.AttachTaskFileAsync(a, weekId, taskId, body, ct))))
+            .WithMetadata(new RequestSizeLimitAttribute(2 * 1024 * 1024));
         api.MapDelete("/weeks/{weekId:guid}/files/{fileId:guid}", (Guid weekId, Guid fileId, HttpContext http, TrainingService training, CancellationToken ct) =>
             Act(http, async a => ApiResults.From(await training.RemoveTaskFileAsync(a, weekId, fileId, ct))));
 
+        api.MapGet("/training/files/{fileId:guid}", (Guid fileId, HttpContext http, TrainingService training, CancellationToken ct) =>
+            Act(http, async a =>
+            {
+                var download = await training.DownloadPdfAsync(a, fileId, ct);
+                if (download.Value is not { } file) return ApiResults.From(download);
+                http.Response.Headers.CacheControl = "private, no-store";
+                http.Response.Headers.XContentTypeOptions = "nosniff";
+                return Results.File(file.Content, "application/pdf", file.FileName);
+            }));
+
         // student work and company review
         api.MapPost("/tasks/{taskId:guid}/submissions", (Guid taskId, HttpContext http, TrainingService training, SubmitTaskRequest body, CancellationToken ct) =>
-            Act(http, async a => ApiResults.From(await training.SubmitTaskAsync(a, taskId, body, ct))));
+            Act(http, async a => ApiResults.From(await training.SubmitTaskAsync(a, taskId, body, ct))))
+            .WithMetadata(new RequestSizeLimitAttribute(MaxUploadRequestBytes));
         api.MapPut("/submissions/{submissionId:guid}/review", (Guid submissionId, HttpContext http, TrainingService training, ReviewTaskRequest body, CancellationToken ct) =>
             Act(http, async a => ApiResults.From(await training.ReviewTaskAsync(a, submissionId, body, ct))));
 

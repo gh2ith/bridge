@@ -251,3 +251,294 @@
 #page-login .lb-modal-icon-wrap { border-radius:9px!important;background:transparent;box-shadow:none!important; }
 @media(max-width:767px){#page-login .lb-form-panel{padding:24px 18px;}#page-login .lb-header-block{margin-top:28px;}#page-login .lb-title{font-size:27px;}}
 
+
+
+/* Sign-in panel for the Clerk flow, including the code and reset-link steps.
+   Tokens are scoped to the form panel so the badge panel keeps its own look.
+   Spacing mirrors the badge panel: the top controls line up with the Bridgeway mark,
+   and the footer line lines up with the badge panel's footer. */
+#page-login .lb-clerk-layout .lb-form-panel {
+  --lb-bg-panel: #f5f7fb;
+  --lb-surface: #ffffff;
+  --lb-surface-elevated: #eef2f8;
+  --lb-border: #dde3ec;
+  --lb-border-field: #8e9ab0;
+  --lb-border-focus: #2459ce;
+  --lb-text: #14213d;
+  --lb-text-secondary: #4a5872;
+  --lb-text-muted: #66748c;
+  --lb-primary: #2459ce;
+  --lb-primary-hover: #1b47aa;
+  --lb-primary-glow: rgba(36, 89, 206, 0.2);
+  --lb-danger: #b42318;
+  flex: 1;
+  align-items: stretch;
+  padding: 1.375rem 2rem 1.5rem;
+}
+[data-theme="dark"] #page-login .lb-clerk-layout .lb-form-panel {
+  --lb-bg-panel: #0c1530;
+  --lb-surface: #121e3f;
+  --lb-surface-elevated: #1a2950;
+  --lb-border: #2a3a63;
+  --lb-border-field: #6f82aa;
+  --lb-border-focus: #9dbcff;
+  --lb-text: #eef2fb;
+  --lb-text-secondary: #b6c2dc;
+  --lb-text-muted: #94a3c4;
+  --lb-primary: #9dbcff;
+  --lb-primary-hover: #c3d6ff;
+  --lb-primary-glow: rgba(120, 160, 255, 0.22);
+  --lb-danger: #ff9b92;
+}
+
+#page-login .lb-clerk-layout .lb-form-container {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  flex: 1;
+  max-width: none;
+  margin: 0;
+}
+
+/* Top controls */
+.lb-clerk-layout .lb-top-nav-bar { justify-content: flex-end; margin-bottom: 0; }
+.lb-clerk-layout .lb-clerk-mobile-brand { display: none; }
+#page-login .lb-clerk-layout :is(.lb-theme-btn, .lb-home-btn) {
+  height: 40px;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--lb-border);
+  background: var(--lb-surface);
+  color: var(--lb-text);
+  box-shadow: none;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+#page-login .lb-clerk-layout .lb-theme-btn { width: 40px; }
+#page-login .lb-clerk-layout .lb-home-btn { padding: 0 14px; font-size: 14px !important; font-weight: 500; }
+#page-login .lb-clerk-layout :is(.lb-theme-btn, .lb-home-btn):hover { transform: none; color: var(--lb-primary); border-color: var(--lb-primary); background: var(--lb-surface); }
+#page-login .lb-clerk-layout :is(.lb-theme-btn, .lb-home-btn):focus-visible { outline: 2px solid var(--lb-border-focus); outline-offset: 3px; }
+
+/* The sign-in column */
+.lb-clerk-layout .lb-clerk-content {
+  align-self: center;
+  justify-self: center;
+  width: min(100%, 24rem);
+  padding-block: 2.5rem;
+}
+.lb-clerk-content [hidden] { display: none !important; }
+
+.lb-clerk-heading { margin-bottom: 1.75rem; }
+#page-login .lb-clerk-heading h1 {
+  margin: 0;
+  color: var(--lb-text);
+  font-size: 30px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.03em !important;
+}
+#page-login .lb-clerk-heading h1:focus { outline: none; }
+#page-login .lb-clerk-heading h1:focus-visible { outline: 2px solid var(--lb-border-focus); outline-offset: 4px; border-radius: 4px; }
+#page-login .lb-clerk-heading p {
+  margin: 0.5rem 0 0;
+  color: var(--lb-text-secondary);
+  font-size: 15px;
+  line-height: 1.55;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.lb-clerk-heading p strong { color: var(--lb-text); font-weight: 600; }
+
+#bridgeway-auth-form { display: grid; gap: 1rem; }
+
+/* Fields */
+.lb-clerk-field { display: grid; gap: 0.45rem; }
+#page-login .lb-clerk-field label { font-size: 14px !important; font-weight: 500; color: var(--lb-text); }
+.lb-clerk-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+
+#page-login .lb-clerk-field input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 48px;
+  padding: 0 0.95rem;
+  border: 1px solid var(--lb-border-field);
+  border-radius: 10px;
+  background: var(--lb-surface);
+  color: var(--lb-text);
+  font-size: 15px !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+#page-login .lb-clerk-field input:hover:not(:disabled) { border-color: var(--lb-text-secondary); }
+#page-login .lb-clerk-field input:focus { outline: none; border-color: var(--lb-border-focus); box-shadow: 0 0 0 3px var(--lb-primary-glow); }
+#page-login .lb-clerk-field input[autocomplete="one-time-code"] {
+  font-size: 20px !important;
+  letter-spacing: 0.4em;
+  font-variant-numeric: tabular-nums;
+}
+#page-login input:-webkit-autofill { -webkit-text-fill-color: var(--lb-text); box-shadow: 0 0 0 1000px var(--lb-surface) inset; }
+
+.lb-clerk-password { position: relative; }
+#page-login .lb-clerk-password input { padding-inline-end: 3.25rem; }
+.lb-clerk-icon {
+  position: absolute;
+  inset-block: 2px;
+  inset-inline-end: 2px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--lb-text-secondary);
+  cursor: pointer;
+}
+.lb-clerk-icon:hover:not(:disabled) { background: var(--lb-surface-elevated); color: var(--lb-text); }
+.lb-clerk-icon[aria-pressed="true"] { color: var(--lb-primary); }
+
+/* The account being signed in to, on the password step. */
+.lb-clerk-account {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.55rem;
+  border: 1px solid var(--lb-border);
+  border-radius: 999px;
+  background: var(--lb-surface);
+}
+.lb-clerk-account-initials {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #fff;
+  font-size: 12px !important;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.lb-clerk-account-email {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lb-text);
+  font-size: 14px !important;
+  font-weight: 500;
+}
+#page-login .lb-clerk-account .lb-clerk-link { padding-inline: 0.75rem; border-radius: 999px; }
+
+/* Buttons and links */
+.lb-clerk-submit {
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin-top: 0.25rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 10px;
+  background: #2459ce;
+  color: #fff;
+  font-weight: 600 !important;
+  font-size: 15px !important;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(20, 33, 61, 0.12);
+  transition: background-color 0.15s ease;
+}
+.lb-clerk-submit:hover:not(:disabled) { background: #1b47aa; }
+[data-theme="dark"] .lb-clerk-submit { background: #2f63dd; }
+[data-theme="dark"] .lb-clerk-submit:hover:not(:disabled) { background: #2452bd; }
+#bridgeway-auth-form[aria-busy="true"] .lb-clerk-submit { cursor: progress; }
+.lb-clerk-content button:disabled { opacity: 0.6; cursor: default; }
+
+.lb-clerk-alt { display: grid; gap: 1rem; margin-top: 0.25rem; }
+.lb-clerk-or {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--lb-text-muted);
+  font-size: 13px;
+}
+.lb-clerk-or::before,
+.lb-clerk-or::after { content: ''; flex: 1; height: 1px; background: var(--lb-border); }
+#page-login .lb-clerk-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  height: 48px;
+  border: 1px solid var(--lb-border);
+  border-radius: 10px;
+  background: var(--lb-surface);
+  color: var(--lb-text);
+  font-size: 15px !important;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+#page-login .lb-clerk-secondary:hover:not(:disabled) { border-color: var(--lb-border-field); background: var(--lb-surface-elevated); }
+.lb-clerk-secondary .bi { color: var(--lb-text-secondary); }
+
+#page-login .lb-clerk-link {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--lb-primary);
+  font-size: 14px !important;
+  font-weight: 500;
+  cursor: pointer;
+}
+#page-login .lb-clerk-link:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 0.2em; }
+.lb-clerk-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1rem; }
+#page-login .lb-clerk-actions .lb-clerk-link { min-height: 44px; }
+.lb-clerk-content :is(input, button):focus-visible { outline: 2px solid var(--lb-border-focus); outline-offset: 3px; }
+
+/* Messages */
+#page-login .lb-clerk-error {
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  border-inline-start: 3px solid var(--lb-danger);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--lb-danger) 8%, transparent);
+  color: var(--lb-danger);
+  font-size: 14px;
+  line-height: 1.45;
+}
+#page-login .lb-clerk-error:focus,
+#page-login .lb-clerk-error:focus-visible { outline: none; }
+.lb-clerk-status { margin: 1rem 0 0; color: var(--lb-text-secondary); font-size: 14px; }
+#bridgeway-auth #clerk-captcha:empty { display: none; }
+
+/* Footer line, level with the badge panel's footer. */
+.lb-clerk-footer {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--lb-border);
+  color: var(--lb-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 991px) {
+  #page-login .lb-clerk-layout .lb-form-panel { padding: 1.5rem clamp(1rem, 5vw, 2rem); }
+}
+
+@media (max-width: 767px) {
+  #page-login .lb-clerk-layout .lb-form-panel { padding: 0.75rem clamp(1rem, 5vw, 2rem) 1.25rem; }
+  #page-login .lb-clerk-layout .lb-top-nav-bar { flex-direction: row; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  .lb-clerk-layout .lb-clerk-mobile-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 44px;
+    color: var(--lb-text);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  #page-login .lb-clerk-layout .lb-theme-btn { width: 44px; height: 44px; }
+  #page-login .lb-clerk-layout .lb-home-btn { display: none; }
+  .lb-clerk-layout .lb-clerk-content { align-self: start; width: 100%; padding-block: clamp(1.5rem, 7vh, 3.5rem) 2rem; }
+  #page-login .lb-clerk-heading h1 { font-size: 26px !important; }
+}
