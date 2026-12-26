@@ -102,16 +102,10 @@ Taken from the running application, with invented names and test data.
 
 ## How it is built
 
-```mermaid
-flowchart LR
-    B["Browser<br/>five role workspaces"] <-->|HTTP / JSON| P
-    subgraph APP["ASP.NET Core 10"]
-        direction TB
-        P["Razor Pages + JSON API"] --> A["Role and organization checks"] --> S["Services<br/>all workflow rules"]
-    end
-    S <-->|EF Core 10| D[("SQL Server")]
-    A -.->|identity| C["Clerk"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/graduation-project/media/architecture-dark.svg">
+  <img src="docs/graduation-project/media/architecture-light.svg" width="100%" alt="The browser sends HTTP and JSON to one ASP.NET Core 10 application. Inside it, Razor Pages and the JSON API pass requests through access checks to the services, which hold all workflow rules. The services save to SQL Server through EF Core 10. Clerk handles sign-in.">
+</picture>
 
 - **The server owns the rules.** The page can block a button, but the service checks the role, the organization and the current step again.
 - **Agreements are snapshots.** An application keeps the schedule and rules agreed at that moment. Later edits do not rewrite them.
