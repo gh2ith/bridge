@@ -150,11 +150,11 @@ Open **http://localhost:8081**. There is no public sign-up: administrators creat
 
 ## Test results
 
-Checked on 25 December 2026 with temporary databases and invented accounts, on the latest development version.
+Checked on 25 December 2026 with temporary databases and invented accounts. These runs used the newest development version, which is not published here yet.
 
 | Check | Passed | Failed | Note |
 | --- | ---: | ---: | --- |
-| Full internship journey, listing to certificate | 67 | 0 | Ran through the API |
+| Full internship journey, listing to certificate | 67 | 0 | Ran through the API, using a temporary copy of the script with the new signatures added |
 | Course checkout | 28 | 0 | Simulated payment service |
 | Account and workflow services | 420 | 2 | Stopped early at an outdated attendance check |
 | JavaScript tests | 94 | 14 | The failing tests expect older versions of two scripts |
@@ -177,7 +177,7 @@ Live sign-in, speed and heavy use were not part of these runs. Section 5 of the 
 | [Project documentation (Word)](docs/graduation-project/Bridgeway-Project-Documentation.docx) | The same document, editable |
 | [Presentation (ZIP)](https://github.com/gh2ith/bridge/raw/main/docs/graduation-project/Bridgeway-Presentation.zip) | The animated 3D deck in one HTML file. Unzip it and open it in a desktop browser. It works offline. |
 | [Workflow rules](AGENTS.md) | Who may do what, and when. Read this before you change any behavior. |
-| [Application guide](src/Bridgeway.Web/README.md) | Routes, structure and validation of the Razor project |
+| [Application guide](https://github.com/gh2ith/bridge/blob/backend-v3/src/Bridgeway.Web/README.md) | Routes, settings and sign-in setup, from the `backend-v3` branch |
 | [Static reference](docs/static-reference.md) | The original HTML version kept in `pages/`, `shared/` and `assets/` |
 
 <details>
