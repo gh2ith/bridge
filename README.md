@@ -13,7 +13,7 @@ One shared record for the whole college internship, from the first listing to th
 
 ![.NET 10](https://img.shields.io/badge/.NET_10-512BD4?style=for-the-badge&logo=dotnet&logoColor=white) ![Razor Pages](https://img.shields.io/badge/Razor_Pages-1D4ED8?style=for-the-badge) ![EF Core 10](https://img.shields.io/badge/EF_Core_10-6366F1?style=for-the-badge) ![SQL Server](https://img.shields.io/badge/SQL_Server-B91C1C?style=for-the-badge) ![Clerk](https://img.shields.io/badge/Clerk_sign--in-0F172A?style=for-the-badge)
 
-[**Read the documentation**](docs/graduation-project/Bridgeway-Project-Documentation.pdf) &nbsp;•&nbsp; [**Download the presentation**](https://github.com/gh2ith/bridge/raw/main/docs/graduation-project/Bridgeway-Presentation.zip) &nbsp;•&nbsp; [**Run it**](#run-it)
+[**Read the documentation**](docs/graduation-project/Bridgeway-Project-Documentation.pdf) &nbsp;•&nbsp; [**Download the original presentation (ZIP)**](https://github.com/gh2ith/bridge/raw/main/docs/graduation-project/Bridgeway-Presentation.zip) &nbsp;•&nbsp; [**Run it**](#run-it)
 
 </div>
 
@@ -32,7 +32,7 @@ Bridgeway keeps one record per internship. The company reports each week, the su
 
 ## Four rules hold it up
 
-These scenes come from the [project presentation](#documentation-and-presentation).
+The [original presentation](#documentation-and-presentation) follows the internship from application to certification. These previews show four steps in that process.
 
 <table>
 <tr>
@@ -175,7 +175,7 @@ Live sign-in, speed and heavy use were not part of these runs. Section 5 of the 
 | --- | --- |
 | [Project documentation (PDF)](docs/graduation-project/Bridgeway-Project-Documentation.pdf) | Requirements, design, diagrams, testing and user guide. Opens in GitHub. |
 | [Project documentation (Word)](docs/graduation-project/Bridgeway-Project-Documentation.docx) | The same document, editable |
-| [Presentation (ZIP)](https://github.com/gh2ith/bridge/raw/main/docs/graduation-project/Bridgeway-Presentation.zip) | The animated 3D deck in one HTML file. Unzip it and open it in a desktop browser. It works offline. |
+| [Original presentation (ZIP)](https://github.com/gh2ith/bridge/raw/main/docs/graduation-project/Bridgeway-Presentation.zip) | Extract the ZIP and open `Bridgeway-Presentation.html` in a desktop browser. The 13 animated scenes run offline. |
 | [Workflow rules](AGENTS.md) | Who may do what, and when. Read this before you change any behavior. |
 | [Application guide](https://github.com/gh2ith/bridge/blob/backend-v3/src/Bridgeway.Web/README.md) | Routes, settings and sign-in setup, from the `backend-v3` branch |
 | [Static reference](docs/static-reference.md) | The original HTML version kept in `pages/`, `shared/` and `assets/` |
@@ -187,12 +187,14 @@ Live sign-in, speed and heavy use were not part of these runs. Section 5 of the 
 | --- | --- |
 | <kbd>→</kbd> or <kbd>Space</kbd> | Next |
 | <kbd>←</kbd> | Back |
-| <kbd>F</kbd> | Full screen |
-| <kbd>N</kbd> | Speaker notes in a second window |
-| <kbd>O</kbd> | All slides |
+| <kbd>Home</kbd> / <kbd>End</kbd> | First / last scene |
+| <kbd>F</kbd> | Toggle full screen |
+| <kbd>N</kbd> | Toggle speaker notes in a separate window or on the slide if pop-ups are blocked |
+| <kbd>O</kbd> | Open the scene overview. Use the arrow keys to navigate, Enter to select, or Esc to close. |
+| <kbd>B</kbd> | Blank or restore the screen |
 | <kbd>M</kbd> | Sound on or off |
 
-You can also click the objects on the slides. They move.
+Some scenes unfold in several steps. Press the right arrow to advance each step, or click an interactive object to see it move.
 
 </details>
 
